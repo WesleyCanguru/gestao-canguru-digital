@@ -30,16 +30,11 @@ const formatInstagramUrl = (handle: string) => {
   return `https://instagram.com/${clean}`;
 };
 
-const formatWhatsAppUrl = (phone: string) => {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length === 10 || digits.length === 11) {
-    return `https://wa.me/55${digits}`;
-  }
-  return `https://wa.me/${digits}`;
-};
+const formatWhatsAppUrl = (phone: string) => `https://wa.me/${phoneToWaDigits(phone)}`;
 import { DndContext, DragOverlay, closestCorners, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragStartEvent, DragEndEvent, useDroppable } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AgencyCRM, AgencyLead } from '../../types';
+import { phoneToWaDigits } from '../../lib/followups';
 import { useAgencyCRM } from '../../hooks/useAgencyCRM';
 import { CRMLeadCard } from './CRMLeadCard';
 import { CRMLeadModal } from './CRMLeadModal';
