@@ -174,15 +174,25 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
     })
   );
 
+  // autoAdvanceLeads é recriada a cada render: guardar em ref para o efeito não rodar em loop
+  // (antes ela estava nas dependências e a tela buscava os leads sem parar).
+  const autoAdvanceRef = React.useRef(autoAdvanceLeads);
+  autoAdvanceRef.current = autoAdvanceLeads;
+  const crmRef = React.useRef(crm);
+  crmRef.current = crm;
+  const stagesKey = JSON.stringify(crm.kanban_stages);
+
   useEffect(() => {
+    let cancelled = false;
     const loadAndAdvance = async () => {
       const currentLeads = await fetchLeads(crm.id);
-      if (currentLeads && currentLeads.length > 0) {
-        await autoAdvanceLeads(currentLeads, crm.kanban_stages, crm);
+      if (!cancelled && currentLeads && currentLeads.length > 0) {
+        await autoAdvanceRef.current(currentLeads, crmRef.current.kanban_stages, crmRef.current);
       }
     };
     loadAndAdvance();
-  }, [crm.id, fetchLeads, autoAdvanceLeads, crm.kanban_stages, crm.auto_advance_time]);
+    return () => { cancelled = true; };
+  }, [crm.id, fetchLeads, stagesKey, crm.auto_advance_time]);
 
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
