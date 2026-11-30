@@ -39,6 +39,14 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  // Data de entrada na etapa (editável). Formato do input datetime-local, em horário local.
+  const [stageEnteredAt, setStageEnteredAt] = useState('');
+  const toLocalInput = (iso?: string | null) => {
+    const d = iso ? new Date(iso) : new Date();
+    if (isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
 
   useEffect(() => {
     if (lead) {
@@ -96,6 +104,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
       });
       setNotes(lead.notes || '');
       setStage(lead.stage);
+      setStageEnteredAt(toLocalInput(lead.stage_entered_at || lead.created_at));
       setIsEditing(false);
     } else {
       setName('');
@@ -113,6 +122,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
       setFormData(defaultFormData);
       setNotes('');
       setStage(crm.kanban_stages[0]?.name || '');
+      setStageEnteredAt(toLocalInput());
       setIsEditing(true);
     }
   }, [lead, crm]);
@@ -181,6 +191,8 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
       }
 
       const parsedEstimatedValue = estimatedValue.trim() !== '' ? parseCurrencyInput(estimatedValue) : cleanFormData.deal_value;
+      const enteredDate = stageEnteredAt ? new Date(stageEnteredAt) : null;
+      const enteredIso = enteredDate && !isNaN(enteredDate.getTime()) ? enteredDate.toISOString() : null;
       const parsedCloseProbability = closeProbability.trim() !== '' ? Math.min(100, Math.max(0, parseInt(closeProbability, 10))) : 50;
 
       if (lead) {
@@ -191,15 +203,29 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
           loss_reason: resolvedLossReason,
           estimated_value: parsedEstimatedValue,
           close_probability: parsedCloseProbability,
-          deal_value: parsedEstimatedValue,
           stage: stage
         });
-        if (stage !== lead.stage) {
+        const originalEntered = toLocalInput(lead.stage_entered_at || lead.created_at);
+        const stageChanged = stage !== lead.stage;
+        if (stageChanged) {
           try {
             await moveLeadToStage(lead, stage, crm.kanban_stages, crm.auto_advance_time);
           } catch (moveErr) {
             console.warn('Aviso não bloqueante ao mover etapa do lead:', moveErr);
           }
+        }
+        // Data de entrada informada à mão: vale por cima da data automática (inclusive depois de mudar de etapa).
+        if (enteredIso && stageEnteredAt !== originalEntered) {
+          const days = crm.kanban_stages.find(s => s.name === stage)?.auto_advance_days;
+          const patch: Partial<AgencyLead> = { stage_entered_at: enteredIso };
+          if (days != null && enteredDate) {
+            const next = new Date(enteredDate);
+            next.setDate(next.getDate() + days);
+            const [h, m] = (crm.auto_advance_time || '09:00').split(':').map(Number);
+            next.setHours(h || 9, m || 0, 0, 0);
+            patch.next_stage_at = next.toISOString();
+          }
+          await updateLead(lead.id, patch);
         }
       } else {
         await addLead(crm.id, name, cleanFormData, stage, {
@@ -207,7 +233,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
           loss_reason: resolvedLossReason,
           estimated_value: parsedEstimatedValue,
           close_probability: parsedCloseProbability,
-          deal_value: parsedEstimatedValue
+          stage_entered_at: enteredIso || undefined
         });
       }
       onClose();
@@ -238,6 +264,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
         });
         setNotes(lead.notes || '');
         setStage(lead.stage);
+        setStageEnteredAt(toLocalInput(lead.stage_entered_at || lead.created_at));
         setIsEditing(false);
       } else {
         onClose();
@@ -348,14 +375,16 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
                 </select>
               </div>
               
-              {lead && (
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Entrou na etapa em</label>
-                  <div className="px-4 py-2 bg-gray-100 border border-gray-200 rounded-xl text-gray-600 text-sm">
-                    {new Date(lead.stage_entered_at).toLocaleString()}
-                  </div>
-                </div>
-              )}
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Entrou na etapa em</label>
+                <input
+                  type="datetime-local"
+                  value={stageEnteredAt}
+                  onChange={(e) => setStageEnteredAt(e.target.value)}
+                  disabled={!isEditing}
+                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark/20 focus:border-brand-dark transition-all disabled:opacity-100 disabled:bg-gray-100 disabled:text-gray-600 disabled:cursor-default"
+                />
+              </div>
             </div>
 
             {/* Conditional inputs based on selected stage */}
