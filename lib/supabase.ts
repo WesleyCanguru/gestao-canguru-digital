@@ -211,7 +211,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [ctx, setCtx] = useState<MyContext | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  // Agência escolhida de propósito nesta aba (clique em trocar agência, ou ?agency= vindo do redirecionamento entre domínios).
+  // Sem escolha explícita, quem manda é o domínio aberto (ex.: bolsa.kanoastudio.com abre a Kanoa).
+  const explicitAgencyRef = useRef(false);
   const [selectedAgencyId, setSelectedAgencyId] = useState<number | null>(() => {
+    try {
+      const url = new URL(window.location.href);
+      const fromUrl = parseInt(url.searchParams.get('agency') || '', 10);
+      if (Number.isFinite(fromUrl)) {
+        url.searchParams.delete('agency');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        localStorage.setItem(LS_AGENCY, String(fromUrl));
+        explicitAgencyRef.current = true;
+        return fromUrl;
+      }
+    } catch { /* segue com o localStorage */ }
     const v = localStorage.getItem(LS_AGENCY); return v ? parseInt(v, 10) : null;
   });
   const [activeClient, setActiveClientState] = useState<Client | null>(() => safeParse<Client>(localStorage.getItem(LS_CLIENT)));
@@ -274,6 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [ctx, currentMembership]);
 
   const switchAgency = (id: number) => {
+    explicitAgencyRef.current = true;
     setSelectedAgencyId(id);
     localStorage.setItem(LS_AGENCY, String(id));
     setActiveClientState(null);
@@ -392,7 +407,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const ownDomain = (domain || OFFICIAL_APP_URL.replace('https://', '')).toLowerCase();
       const isPreview = !host || host.includes('vercel.app') || host.startsWith('localhost') || host.startsWith('127.0.0.1');
       if (isStaff && !ctx?.is_master && !isViewingAsClient && !isPreview && host.toLowerCase() !== ownDomain) {
-        window.location.replace(`https://${ownDomain}${window.location.pathname}${window.location.search}`);
+        // Quem é da equipe das duas agências: sem escolha explícita, abre a agência do domínio atual
+        // (antes ia e voltava entre os domínios sem parar, porque cada domínio guarda a sua escolha).
+        if (!explicitAgencyRef.current) {
+          rawClient.from('agencies').select('id').eq('domain', host.toLowerCase()).maybeSingle().then(({ data: h }) => {
+            const hid = (h as { id?: number } | null)?.id;
+            if (hid && hid !== agencyId && agencies.some(a => a.agency_id === hid)) {
+              setSelectedAgencyId(hid);
+              localStorage.setItem(LS_AGENCY, String(hid));
+              setActiveClientState(null);
+              localStorage.removeItem(LS_CLIENT);
+            } else {
+              const sep = window.location.search ? '&' : '?';
+              window.location.replace(`https://${ownDomain}${window.location.pathname}${window.location.search}${sep}agency=${agencyId}`);
+            }
+          });
+          return;
+        }
+        const sep = window.location.search ? '&' : '?';
+        window.location.replace(`https://${ownDomain}${window.location.pathname}${window.location.search}${sep}agency=${agencyId}`);
       }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
