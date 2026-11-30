@@ -1460,6 +1460,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
             setIsModalOpen(false);
             setIsNewLeadModalOpen(false);
             setSelectedLead(null);
+            // O modal grava com outra instância do hook: recarrega o quadro para não mostrar (nem reabrir) dados antigos.
+            fetchLeads(crm.id);
           }}
         />
       )}
