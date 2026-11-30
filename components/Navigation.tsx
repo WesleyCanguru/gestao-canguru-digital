@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { ClientMenuKey, isClientMenuOn } from '../lib/clientMenu';
 import { useT } from '../lib/i18n';
 import { useOnboardingPending } from '../lib/onboardingPending';
 import { motion, AnimatePresence } from 'motion/react';
@@ -202,30 +203,24 @@ export const Navigation: React.FC<SidebarProps> = ({
     // Mesmo menu para todas as agências (Canguru, Joey...): por serviços e ajustes do cliente.
     // O menu antigo e fixo abaixo fica só para o ambiente demo antigo (agency_id=6).
     if (activeClient.agency_id !== 6) {
-      const services = activeClient.services || [];
-      const hasService = (s: string) => services.includes(s);
-      const getFeature = (feature: string, defaultVal: boolean) => {
-        if (feature === 'crm') {
-          return activeClient.features_settings?.crm ?? activeClient.features_settings?.is_lead_tracking_enabled ?? (activeClient as any).is_lead_tracking_enabled ?? defaultVal;
-        }
-        return activeClient.features_settings?.[feature] ?? defaultVal;
-      };
+      // Padrão por serviço + o que a equipe marcou no cliente (lib/clientMenu.ts)
+      const getFeature = (feature: ClientMenuKey) => isClientMenuOn(activeClient as any, feature);
 
-      const allModules = [
-        { id: 'dashboard', label: 'Início', icon: Home, featureKey: null, defaultVisible: true },
-        { id: 'relatorios', label: 'Relatórios', icon: FileBarChart, featureKey: 'relatorios', defaultVisible: true },
-        { id: 'crm', label: 'CRM', icon: Kanban, featureKey: 'crm', defaultVisible: false },
-        { id: 'month-detail', label: 'Painel de Conteúdo', icon: LayoutDashboard, featureKey: 'mapa', defaultVisible: hasService('Social Media') },
-        { id: 'organico', label: 'Redes Sociais', icon: TrendingUp, featureKey: 'organico', defaultVisible: hasService('Social Media') },
-        { id: 'paid-traffic', label: 'Tráfego Pago', icon: Zap, featureKey: null, defaultVisible: services.includes('Tráfego Pago') },
-        { id: 'strategic-briefings', label: 'Briefings', icon: Target, featureKey: 'briefings', defaultVisible: hasService('Social Media') || hasService('Tráfego Pago') },
-        { id: 'criativos', label: 'Criativos', icon: Megaphone, featureKey: 'criativos', defaultVisible: services.includes('Tráfego Pago') },
-        { id: 'ai-photos', label: 'Fotos IA', icon: Camera, featureKey: 'ai_photos', defaultVisible: hasService('Fotos com IA') },
-        { id: 'roteiros', label: 'Roteiros', icon: FileText, featureKey: 'roteiros', defaultVisible: true },
-        { id: 'marca', label: 'Marca', icon: Palette, featureKey: 'marca', defaultVisible: true },
-        { id: 'password-vault', label: 'Senhas', icon: ShieldCheck, featureKey: 'password_vault', defaultVisible: true },
-        { id: 'tutorials', label: 'Tutoriais', icon: BookOpen, featureKey: 'tutorials', defaultVisible: true },
-        { id: 'nps', label: 'NPS', icon: HeartHandshake, featureKey: 'nps', defaultVisible: true }
+      const allModules: { id: string; label: string; icon: any; featureKey: ClientMenuKey | null }[] = [
+        { id: 'dashboard', label: 'Início', icon: Home, featureKey: null },
+        { id: 'relatorios', label: 'Relatórios', icon: FileBarChart, featureKey: 'relatorios' },
+        { id: 'crm', label: 'CRM', icon: Kanban, featureKey: 'crm' },
+        { id: 'month-detail', label: 'Painel de Conteúdo', icon: LayoutDashboard, featureKey: 'mapa' },
+        { id: 'organico', label: 'Redes Sociais', icon: TrendingUp, featureKey: 'organico' },
+        { id: 'paid-traffic', label: 'Tráfego Pago', icon: Zap, featureKey: 'trafego' },
+        { id: 'strategic-briefings', label: 'Briefings', icon: Target, featureKey: 'briefings' },
+        { id: 'criativos', label: 'Criativos', icon: Megaphone, featureKey: 'criativos' },
+        { id: 'ai-photos', label: 'Fotos IA', icon: Camera, featureKey: 'ai_photos' },
+        { id: 'roteiros', label: 'Roteiros', icon: FileText, featureKey: 'roteiros' },
+        { id: 'marca', label: 'Marca', icon: Palette, featureKey: 'marca' },
+        { id: 'password-vault', label: 'Senhas', icon: ShieldCheck, featureKey: 'password_vault' },
+        { id: 'tutorials', label: 'Tutoriais', icon: BookOpen, featureKey: 'tutorials' },
+        { id: 'nps', label: 'NPS', icon: HeartHandshake, featureKey: 'nps' }
       ];
 
       // Aplicar ordem personalizada se existir
@@ -244,10 +239,10 @@ export const Navigation: React.FC<SidebarProps> = ({
 
       const mapped = allModules.filter(item => {
         if (isAgencyUser) return true;
-        if (!item.featureKey) return item.defaultVisible;
-        return getFeature(item.featureKey, item.defaultVisible);
+        if (!item.featureKey) return true;
+        return getFeature(item.featureKey);
       }).map(item => {
-        const isHiddenForClient = item.featureKey && !getFeature(item.featureKey, item.defaultVisible);
+        const isHiddenForClient = !!item.featureKey && !getFeature(item.featureKey);
         const forceShowAsActive = false;
         const shouldShowHiddenTag = isAgencyUser && isHiddenForClient && !forceShowAsActive;
         

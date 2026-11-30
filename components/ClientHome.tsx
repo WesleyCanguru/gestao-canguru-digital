@@ -3,6 +3,7 @@ import { useT } from '../lib/i18n';
 import { BRAND } from '../lib/brand';
 import { firstNameOf } from '../lib/names';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { ClientMenuKey, isClientMenuOn } from '../lib/clientMenu';
 import { useAuth, supabase } from '../lib/supabase';
 import {
   Calendar,
@@ -420,19 +421,17 @@ export const ClientHome: React.FC<ClientHomeProps> = ({
   };
 
   // Permissões e features ativas
-  const services = activeClient?.services || [];
-  const hasService = (s: string) => services.includes(s);
-  const getFeature = (feature: string, defaultVal: boolean) => activeClient?.features_settings?.[feature] ?? defaultVal;
-
-  const showMapa = getFeature('mapa', hasService('Social Media'));
-  const showPaidTrafficCard = (activeClient?.services?.includes('Tráfego Pago') ?? false) && activeClient?.id !== '75b00b27-61ee-4b23-8721-70748ccb0789';
+  // Mesma regra do menu lateral (lib/clientMenu.ts). O CRM segue a regra antiga até a decisão do Wesley.
+  const menuOn = (k: ClientMenuKey) => isClientMenuOn(activeClient as any, k);
+  const showMapa = menuOn('mapa');
+  const showPaidTrafficCard = menuOn('trafego') && activeClient?.id !== '75b00b27-61ee-4b23-8721-70748ccb0789';
   const showCrm = activeClient?.features_settings?.crm ?? activeClient?.features_settings?.is_lead_tracking_enabled ?? (activeClient as any)?.is_lead_tracking_enabled ?? true;
-  const showAiPhotos = getFeature('ai_photos', hasService('Fotos com IA'));
-  const showBriefings = getFeature('briefings', hasService('Social Media') || hasService('Tráfego Pago'));
-  const showDocuments = getFeature('drive', true);
-  const showTutorials = getFeature('tutorials', true);
-  const showRoteiros = getFeature('roteiros', true);
-  const showPasswordVault = getFeature('password_vault', true);
+  const showAiPhotos = menuOn('ai_photos');
+  const showBriefings = menuOn('briefings');
+  const showDocuments = menuOn('drive');
+  const showTutorials = menuOn('tutorials');
+  const showRoteiros = menuOn('roteiros');
+  const showPasswordVault = menuOn('password_vault');
 
   const isActuallyOnboardingCompleted = activeClient?.onboarding_completed || isOnboardingCompleted;
 
@@ -451,7 +450,7 @@ export const ClientHome: React.FC<ClientHomeProps> = ({
       label: 'Redes Sociais',
       subtitle: 'Métricas de desempenho',
       icon: TrendingUp,
-      visible: getFeature('organico', hasService('Social Media')),
+      visible: menuOn('organico'),
       action: () => {
         if (onNavigateToOrganico) {
           onNavigateToOrganico();
@@ -489,7 +488,7 @@ export const ClientHome: React.FC<ClientHomeProps> = ({
       label: 'Criativos',
       subtitle: 'Aprovação de anúncios',
       icon: Megaphone,
-      visible: getFeature('criativos', hasService('Tráfego Pago')) && !!onNavigateToCreatives,
+      visible: menuOn('criativos') && !!onNavigateToCreatives,
       action: () => onNavigateToCreatives && onNavigateToCreatives()
     },
     {

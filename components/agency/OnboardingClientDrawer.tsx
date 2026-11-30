@@ -12,6 +12,7 @@ import {
 import dayjs from 'dayjs';
 import { clientAdPlatforms } from '../../lib/adPlatforms';
 import { TeamChecklistCard } from './TeamChecklistCard';
+import { ClientPortalAccessCard } from './ClientPortalAccessCard';
 
 /* ------------------------------------------------------------------ */
 /* Tipos (os mesmos do funil)                                          */
@@ -222,6 +223,12 @@ export const OnboardingClientDrawer: React.FC<{
   });
   const goLive = () => run('live', async () => {
     const { error } = await supabase.from('clients').update({ campaign_live_at: new Date().toISOString(), client_status: 'active', is_active: true }).eq('id', client.id);
+    return error?.message;
+  });
+  // Marcaram "No ar" sem a campanha estar rodando: volta para "Subir campanha" (e o cliente volta ao funil)
+  const undoLive = () => run('unlive', async () => {
+    if (!window.confirm('Desfazer o "No ar"? O cliente volta para a etapa "Subir campanha".')) return null;
+    const { error } = await supabase.from('clients').update({ campaign_live_at: null }).eq('id', client.id);
     return error?.message;
   });
 
@@ -468,6 +475,11 @@ export const OnboardingClientDrawer: React.FC<{
                   {busy === 'live' ? <Loader2 size={15} className="animate-spin" /> : <Rocket size={15} />} Marcar campanha no ar
                 </button>
               )}
+              {liveAt && (
+                <button disabled={!!busy} onClick={undoLive} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-emerald-200 text-emerald-900 text-sm font-semibold hover:bg-emerald-100 disabled:opacity-50">
+                  {busy === 'unlive' ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Desfazer "No ar"
+                </button>
+              )}
               {stage === 'aprovacao' && strategy && (
                 <button onClick={() => setShareOpen(true)} className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold ${next.who === 'equipe' ? 'bg-white text-gray-900' : 'bg-gray-900 text-white'}`}>
                   <Copy size={15} /> Copiar link e mensagem
@@ -511,6 +523,8 @@ export const OnboardingClientDrawer: React.FC<{
               </Card>
 
               <TeamChecklistCard client={client} />
+
+              <ClientPortalAccessCard client={client} lang={lang} onChanged={onChanged} />
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <Card title="Presença on-line">
