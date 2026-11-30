@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, AlertCircle, ArrowRight } from 'lucide-react';
 import { AgencyCRM, AgencyLead } from '../../types';
+import { phoneToWaDigits } from '../../lib/followups';
 import { useAgencyCRM } from '../../hooks/useAgencyCRM';
 import type { FollowUpDue } from '../../lib/followups';
 
@@ -9,13 +10,7 @@ const formatInstagramUrl = (handle: string) => {
   return `https://instagram.com/${clean}`;
 };
 
-const formatWhatsAppUrl = (phone: string) => {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length === 10 || digits.length === 11) {
-    return `https://wa.me/55${digits}`;
-  }
-  return `https://wa.me/${digits}`;
-};
+const formatWhatsAppUrl = (phone: string) => `https://wa.me/${phoneToWaDigits(phone)}`;
 
 export const formatUrl = (url: string) => {
   if (!url) return '';
@@ -297,6 +292,15 @@ export const CRMLeadCard: React.FC<CRMLeadCardProps> = ({ lead, crm, onClick, on
         {/* Links Rápidos (Instagram / WhatsApp / Site / Telefone) */}
         {lead.form_data && (
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
+            {lead.form_data.canal && (
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 bg-violet-50 border border-violet-200/60 px-2 py-0.5 rounded-lg"
+                title="Canal de contato"
+              >
+                <span className="text-xs">📨</span>
+                <span>{String(lead.form_data.canal)}</span>
+              </span>
+            )}
             {lead.form_data.instagram && (
               <a
                 href={formatInstagramUrl(lead.form_data.instagram)}

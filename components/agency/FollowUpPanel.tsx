@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AgencyCRM, AgencyLead } from '../../types';
-import { computeFollowUp, FollowUpDue, renderFollowUpTemplate, whatsappLink } from '../../lib/followups';
+import { computeFollowUp, FollowUpDue, renderFollowUpTemplate, followUpChannels } from '../../lib/followups';
 import type { LeadFollowUpRow } from '../../hooks/useLeadFollowUps';
 
 interface FollowUpPanelProps {
@@ -53,7 +53,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
   const renderItem = ({ lead, due }: { lead: AgencyLead; due: FollowUpDue }, compact = false) => {
     const key = `${lead.id}:${due.stageName}:${due.step}`;
     const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
-    const link = text ? whatsappLink(lead, text) : null;
+    const channels = text ? followUpChannels(lead, text) : [];
     const chip = due.status === 'atrasado'
       ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-100">atrasado {due.daysLate}d</span>
       : due.status === 'hoje'
@@ -89,9 +89,19 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
               </>
             ) : (
               <>
-                {link && (
-                  <a href={link} target="_blank" rel="noopener noreferrer" className="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Abrir WhatsApp</a>
-                )}
+                {channels.map(ch => (
+                  <a
+                    key={ch.key}
+                    href={ch.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => { if (ch.key !== 'whatsapp' && ch.key !== 'email') copy(key, text); }}
+                    title={ch.key !== 'whatsapp' && ch.key !== 'email' ? 'Copia a mensagem e abre a conversa' : undefined}
+                    className={ch.preferred
+                      ? 'text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700'
+                      : 'text-xs font-bold px-3 py-1.5 rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50'}
+                  >{ch.label}</a>
+                ))}
                 {text && (
                   <button onClick={() => copy(key, text)} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">{copied === key ? 'Copiado' : 'Copiar'}</button>
                 )}
