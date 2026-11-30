@@ -21,7 +21,7 @@ const SERVICE_MAP: Record<string, string> = {
   'Social Media': 'social_media', 'Tráfego Pago': 'trafego_pago', 'E-mail Marketing': 'email_marketing', 'Website': 'website',
 };
 
-export const TeamChecklistCard: React.FC<{ client: any }> = ({ client }) => {
+export const TeamChecklistCard: React.FC<{ client: any; refreshKey?: number; onToggled?: () => void }> = ({ client, refreshKey, onToggled }) => {
   const { agencyId } = useAuth();
   const [items, setItems] = useState<Item[] | null>(null);
   const [noTemplate, setNoTemplate] = useState(false);
@@ -33,7 +33,7 @@ export const TeamChecklistCard: React.FC<{ client: any }> = ({ client }) => {
     setItems((data as Item[]) || []);
   }, [client.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, refreshKey]);
 
   const generate = async () => {
     if (!agencyId) return;
@@ -49,6 +49,7 @@ export const TeamChecklistCard: React.FC<{ client: any }> = ({ client }) => {
     })));
     await load();
     setBusy(false);
+    onToggled?.();
   };
 
   const toggle = async (it: Item) => {
@@ -56,6 +57,7 @@ export const TeamChecklistCard: React.FC<{ client: any }> = ({ client }) => {
     setItems(list => (list || []).map(x => (x.id === it.id ? { ...x, is_completed: done } : x)));
     await supabase.from('onboarding_checklist')
       .update({ is_completed: done, completed_at: done ? new Date().toISOString() : null }).eq('id', it.id);
+    onToggled?.();
   };
 
   if (items === null) return null;

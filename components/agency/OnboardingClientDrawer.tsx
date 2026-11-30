@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 import { clientAdPlatforms } from '../../lib/adPlatforms';
 import { TeamChecklistCard } from './TeamChecklistCard';
 import { ClientPortalAccessCard } from './ClientPortalAccessCard';
+import { GroupMessagesCard } from './GroupMessagesCard';
 
 /* ------------------------------------------------------------------ */
 /* Tipos (os mesmos do funil)                                          */
@@ -102,6 +103,7 @@ export const OnboardingClientDrawer: React.FC<{
   const { can } = useAuth();
   const [tab, setTab] = useState<Tab>('resumo');
   const [busy, setBusy] = useState<string | null>(null);
+  const [chkKey, setChkKey] = useState(0); // checklist e mensagens se atualizam juntos
   const [err, setErr] = useState('');
   const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
@@ -522,7 +524,10 @@ export const OnboardingClientDrawer: React.FC<{
                 </ul>
               </Card>
 
-              <TeamChecklistCard client={client} />
+              <GroupMessagesCard client={client} lang={lang} access={access} strategy={strategy} liveAt={liveAt}
+                refreshKey={chkKey} onChecklistChanged={() => setChkKey(k => k + 1)} />
+
+              <TeamChecklistCard client={client} refreshKey={chkKey} onToggled={() => setChkKey(k => k + 1)} />
 
               <ClientPortalAccessCard client={client} lang={lang} onChanged={onChanged} />
 
