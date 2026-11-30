@@ -383,8 +383,11 @@ export const CRMLeadCard: React.FC<CRMLeadCardProps> = ({ lead, crm, onClick, on
               ))}
             </select>
           </div>
-          <div className="text-[10px] text-gray-400 font-medium">
-            {new Date(lead.created_at).toLocaleDateString('pt-BR')}
+          <div
+            className="text-[10px] text-gray-400 font-medium"
+            title={`Entrou na etapa em ${stageEnteredDate.toLocaleString('pt-BR')} · criado em ${new Date(lead.created_at).toLocaleDateString('pt-BR')}`}
+          >
+            {stageEnteredDate.toLocaleDateString('pt-BR')}
           </div>
         </div>
         {renderCountdownBadge() && (
