@@ -7,6 +7,10 @@
 // POST {"leads":[{ "name": "...", "telefone": "...", "email": "...", "instagram": "...", ... }]}  (até 100 por vez)
 //   -> cria cada lead na primeira etapa. Pula duplicado (mesmo telefone, e-mail, Instagram, site ou nome no quadro).
 //   Resposta: { created: [{name,id}], skipped: [{name, reason}], errors: [{index, error}] }
+// POST {"followups":[{ "stage": "Primeiro contato enviado", "labels": [...], "templates": [...], "days": [3,7] }]}
+//   -> troca as mensagens de follow-up de uma etapa do quadro (o resto da etapa fica igual). Devolve a versão anterior.
+//   Variáveis: {empresa} (nome do lead), {tratamento} (form_data.tratamento ou nome do lead), {nota}. Sem {saudacao}
+//   (ela sai em português). Não vale para Fechado / Perdido.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -46,6 +50,52 @@ const FIELD_ALIASES: Record<string, string> = {
   origem: "origem", source: "origem", gancho: "gancho", hook: "gancho", canal: "canal",
 };
 
+// Troca só labels/templates/days/end_lose_after do followup de cada etapa pedida. Tudo validado; se algo falhar, nada é gravado.
+async function updateFollowups(db: any, crm: any, items: any[], tokenId: string) {
+  if (!items.length || items.length > 20) return json({ error: "send 1 to 20 items in followups" }, 400);
+  const stages = structuredClone(crm.kanban_stages || []) as any[];
+  const previous: Record<string, unknown> = {};
+  const problems: string[] = [];
+  for (const [i, it] of items.entries()) {
+    const ref = str(it?.stage, 80);
+    const st = stages.find((s) => s.name === ref || s.id === ref);
+    if (!st) { problems.push(`#${i}: etapa "${ref}" não existe`); continue; }
+    if (["fechado", "perdido"].includes(st.id)) { problems.push(`#${i}: etapa "${st.name}" não tem follow-up`); continue; }
+    const templates = Array.isArray(it.templates) ? it.templates.map((t: unknown) => String(t ?? "").trim()) : [];
+    const labels = Array.isArray(it.labels) ? it.labels.map((t: unknown) => str(t, 80)) : [];
+    const isDate = st.followup?.mode === "date";
+    if (!templates.length || templates.length > 6 || templates.some((t: string) => !t || t.length > 1500)) { problems.push(`#${i}: templates precisa de 1 a 6 textos (até 1500 caracteres)`); continue; }
+    if (templates.some((t: string) => t.includes("{saudacao}"))) { problems.push(`#${i}: não use {saudacao} (sai em português); escreva a saudação no texto`); continue; }
+    if (isDate && templates.length !== 1) { problems.push(`#${i}: "${st.name}" é por data marcada: só 1 template`); continue; }
+    let days: number[] | undefined = st.followup?.days;
+    if (!isDate) {
+      days = Array.isArray(it.days) ? it.days.map(Number) : st.followup?.days;
+      if (!Array.isArray(days) || days.length !== templates.length || days.some((d) => !Number.isInteger(d) || d < 0 || d > 60) || days.some((d, k) => k > 0 && d <= days![k - 1])) {
+        problems.push(`#${i}: days precisa ter um número de dias úteis (0 a 60, crescente) para cada template`); continue;
+      }
+    }
+    if (labels.length && labels.length !== templates.length) { problems.push(`#${i}: labels precisa ter o mesmo tamanho de templates`); continue; }
+    let endLose = st.followup?.end_lose_after ?? null;
+    if (it.end_lose_after !== undefined) {
+      endLose = it.end_lose_after === null ? null : Number(it.end_lose_after);
+      if (endLose !== null && (!Number.isInteger(endLose) || endLose < 0 || endLose > 30)) { problems.push(`#${i}: end_lose_after de 0 a 30 ou null`); continue; }
+    }
+    previous[st.name] = st.followup ?? null;
+    st.followup = {
+      ...(st.followup || {}),
+      ...(isDate ? {} : { days }),
+      labels: labels.length ? labels : templates.map((_: string, k: number) => `Follow-up ${k + 1}`),
+      templates,
+      ...(isDate ? {} : { end_lose_after: endLose }),
+    };
+  }
+  if (problems.length) return json({ error: "nada foi gravado", problems }, 400);
+  const { error } = await db.from("agency_crms").update({ kanban_stages: stages }).eq("id", crm.id);
+  if (error) return json({ error: error.message }, 500);
+  await db.from("lead_intake_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tokenId);
+  return json({ crm: crm.name, updated: Object.keys(previous), previous, followups: Object.fromEntries(stages.filter((s) => s.followup).map((s) => [s.name, s.followup])) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const token = req.headers.get("x-intake-token")?.trim() || "";
@@ -65,6 +115,7 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     return json({
       crm: crm.name, first_stage: firstStage, stages: stages.map((s) => s.name),
+      followups: Object.fromEntries((crm.kanban_stages as any[]).filter((s) => s.followup).map((s) => [s.name, s.followup])),
       fields: { name: "nome da empresa (obrigatório)", ...Object.fromEntries(((crm.form_fields || []) as any[]).map((f) => [f.key, f.label])), notas: "observações livres" },
       canal_options: canalOptions,
       aliases: FIELD_ALIASES,
@@ -74,6 +125,7 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "invalid json" }, 400); }
+  if (Array.isArray(body?.followups)) return updateFollowups(db, crm, body.followups, tk.id);
   const input = Array.isArray(body) ? body : Array.isArray(body?.leads) ? body.leads : body?.name ? [body] : null;
   if (!input || !input.length) return json({ error: "send {\"leads\": [ {\"name\": \"...\"} ]}" }, 400);
   if (input.length > 100) return json({ error: "max 100 leads per request" }, 400);
