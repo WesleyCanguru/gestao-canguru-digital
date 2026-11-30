@@ -143,7 +143,7 @@ export function useAgencyCRM() {
         agency_id: agencyId,
         name,
         stage: defaultStage,
-        stage_entered_at: new Date().toISOString(),
+        stage_entered_at: extraData?.stage_entered_at || new Date().toISOString(),
         next_stage_at: null,
         auto_advance_paused: false,
         kanban_position: 0,
@@ -152,7 +152,7 @@ export function useAgencyCRM() {
         loss_reason: extraData?.loss_reason || null,
       };
 
-      if (extraData?.deal_value !== undefined) insertPayload.deal_value = extraData.deal_value;
+      // agency_leads não tem coluna deal_value: o valor da proposta fica em form_data.deal_value.
       if (extraData?.estimated_value !== undefined) insertPayload.estimated_value = extraData.estimated_value;
       if (extraData?.close_probability !== undefined) insertPayload.close_probability = extraData.close_probability;
 
@@ -170,7 +170,7 @@ export function useAgencyCRM() {
           agency_id: agencyId,
           name,
           stage: defaultStage,
-          stage_entered_at: new Date().toISOString(),
+          stage_entered_at: extraData?.stage_entered_at || new Date().toISOString(),
           next_stage_at: null,
           auto_advance_paused: false,
           kanban_position: 0,
@@ -199,9 +199,11 @@ export function useAgencyCRM() {
 
   const updateLead = async (id: string, data: Partial<AgencyLead>) => {
     try {
+      // agency_leads não tem coluna deal_value (fica em form_data); mandar a chave quebra o update.
+      const { deal_value: _ignored, ...payload } = data as any;
       const { data: updatedLead, error } = await supabase
         .from('agency_leads')
-        .update(data)
+        .update(payload)
         .eq('id', id)
         .select()
         .single();
