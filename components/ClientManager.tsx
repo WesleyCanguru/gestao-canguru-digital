@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { ClientMenuToggles } from './agency/ClientMenuToggles';
 import { getAppUrl } from '../lib/appUrl';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase, useAuth } from '../lib/supabase';
@@ -1777,46 +1778,21 @@ export const ClientManager: React.FC<ClientManagerProps> = ({ onBack }) => {
                 <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
                   <LayoutDashboard size={16} className="text-brand-dark" /> Controle de Exibição (Página do Cliente)
                 </h3>
-                <p className="text-xs text-gray-500 mb-6">Escolha quais módulos o cliente pode visualizar no seu painel. Se desmarcado, ficará oculto para o cliente.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {[
-                    { id: 'crm', label: 'CRM / Funil de Leads' },
-                    { id: 'drive', label: 'Arquivos/Drive' },
-                    { id: 'tutorials', label: 'Central de Tutoriais' },
-                    { id: 'briefings', label: 'Briefings Estratégicos' },
-                    { id: 'mapa', label: 'Mapa de Conteúdo' },
-                    { id: 'criativos', label: 'Criativos de anúncio' },
-                    { id: 'ai_photos', label: 'Fotos com IA' },
-                    { id: 'roteiros', label: 'Roteiros' },
-                    { id: 'password_vault', label: 'Cofre de Senhas' },
-                  ].map(feature => {
-                    const isChecked = feature.id === 'crm' 
-                      ? (form.features_settings?.crm ?? form.is_lead_tracking_enabled ?? true)
-                      : (form.features_settings?.[feature.id] ?? true);
-
-                    return (
-                      <label key={feature.id} className={`flex items-center gap-3 p-4 border rounded-xl cursor-pointer transition-all duration-200 ${isChecked ? 'border-brand-dark bg-brand-dark/5' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
-                        <input 
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={(e) => {
-                            const val = e.target.checked;
-                            setForm(f => ({
-                              ...f,
-                              ...(feature.id === 'crm' ? { is_lead_tracking_enabled: val } : {}),
-                              features_settings: {
-                                ...f.features_settings,
-                                [feature.id]: val
-                              }
-                            }));
-                          }}
-                          className="w-4 h-4 text-brand-dark rounded border-gray-300 focus:ring-brand-dark"
-                        />
-                        <span className={`text-sm font-bold ${isChecked ? 'text-brand-dark' : 'text-gray-500'}`}>{feature.label}</span>
-                      </label>
-                    );
+                <p className="text-xs text-gray-500 mb-6">O que o cliente vê no menu do portal. Sem mexer, vale o padrão pelo serviço contratado. Desmarcado, fica oculto para o cliente (a equipe continua vendo, com "(Oculto)").</p>
+                <ClientMenuToggles
+                  client={{ services: form.services, features_settings: form.features_settings }}
+                  onChange={(key, val) => setForm(f => ({
+                    ...f,
+                    ...(key === 'crm' ? { is_lead_tracking_enabled: val } : {}),
+                    features_settings: { ...f.features_settings, [key]: val },
+                  }))}
+                  onReset={key => setForm(f => {
+                    const next = { ...(f.features_settings || {}) };
+                    delete next[key];
+                    if (key === 'crm') delete next.is_lead_tracking_enabled;
+                    return { ...f, features_settings: next };
                   })}
-                </div>
+                />
 
                 {/* Configurações Avançadas do CRM (se CRM estiver ativado) */}
                 {(form.features_settings?.crm ?? form.is_lead_tracking_enabled ?? true) && (
