@@ -328,6 +328,13 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
     return map;
   }, [leads, followUpHistory, crm.kanban_stages]);
 
+  // Em que follow-up cada lead está dentro da etapa (0 = só a primeira mensagem). Usado na contagem
+  // do cabeçalho da coluna e no filtro por passo. Lê o histórico de "Feito"/"Pular" (agency_lead_followups).
+  const followUpStep = (lead: AgencyLead) => followUpByLead[lead.id]?.step ?? 0;
+  const stepChipLabel = (stage: { id: string }, step: number) =>
+    step === 0 ? (stage.id === 'mensagem_enviada' ? '1ª msg' : 'Sem follow-up') : `Follow-up ${step}`;
+  const [stepFilter, setStepFilter] = useState<Record<string, number | null>>({});
+
   const handleFollowUpRecord = async (lead: AgencyLead, due: FollowUpDue, outcome: 'feito' | 'pulado') => {
     await recordFollowUp(lead.id, due.stageName, due.step, outcome);
   };
@@ -1001,7 +1008,15 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
               >
                 <div className="flex gap-6 items-start pb-4">
                   {crm.kanban_stages.map(stage => {
-                    const stageLeads = getLeadsByStage(stage.name);
+                    const allStageLeads = getLeadsByStage(stage.name);
+                    const cadenceSteps = stage.followup && stage.followup.mode !== 'date' ? (stage.followup.days || []).length : 0;
+                    const stepCounts = cadenceSteps > 0
+                      ? Array.from({ length: cadenceSteps + 1 }, (_, i) => allStageLeads.filter(l => Math.min(followUpStep(l), cadenceSteps) === i).length)
+                      : [];
+                    const activeStep = cadenceSteps > 0 ? (stepFilter[stage.name] ?? null) : null;
+                    const stageLeads = activeStep === null
+                      ? allStageLeads
+                      : allStageLeads.filter(l => Math.min(followUpStep(l), cadenceSteps) === activeStep);
                     return (
                       <div key={stage.id} className="flex-shrink-0 w-80 flex flex-col bg-gray-100/40 rounded-2xl border border-gray-200/50">
                         {/* Column Header */}
@@ -1011,9 +1026,28 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                             <h3 className="font-bold text-gray-800 text-sm">{stage.name}</h3>
                           </div>
                           <span className="bg-gray-50 text-gray-500 text-xs font-bold px-2.5 py-0.5 rounded-md border border-gray-100">
-                            {stageLeads.length}
+                            {allStageLeads.length}
                           </span>
                         </div>
+                        {cadenceSteps > 0 && allStageLeads.length > 0 && (
+                          <div className="px-3 py-2 flex flex-wrap gap-1.5 border-b border-gray-200/50 bg-white">
+                            {stepCounts.map((n, i) => {
+                              const on = activeStep === i;
+                              return (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() => setStepFilter(prev => ({ ...prev, [stage.name]: on ? null : i }))}
+                                  aria-pressed={on}
+                                  title={on ? 'Mostrar todos da coluna' : 'Mostrar só estes'}
+                                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border transition-colors ${on ? 'bg-gray-800 text-white border-gray-800' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                                >
+                                  {stepChipLabel(stage, i)}: {n}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
 
                         {/* Column Content */}
                         <DroppableColumn id={stage.name}>

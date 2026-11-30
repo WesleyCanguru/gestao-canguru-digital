@@ -242,6 +242,13 @@ export const CRMLeadCard: React.FC<CRMLeadCardProps> = ({ lead, crm, onClick, on
           </div>
         ) : null)}
 
+        {followUp && !followUp.isReturn && (
+          <div className="mb-1.5 mr-1 inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border text-gray-600 bg-gray-50 border-gray-200" title="Em que ponto da cadência de follow-up este lead está">
+            {followUp.step === 0
+              ? (crm.kanban_stages.find(s => s.name === lead.stage)?.id === 'mensagem_enviada' ? '1ª msg' : 'Sem follow-up')
+              : `Follow-up ${Math.min(followUp.step, followUp.total)} enviado`}
+          </div>
+        )}
         {followUp && (followUp.status !== 'proximo' || followUp.isReturn) && (
           <div className={`mb-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${followUp.status === 'atrasado' ? 'text-red-700 bg-red-50 border-red-100' : followUp.status === 'hoje' ? 'text-amber-700 bg-amber-50 border-amber-100' : 'text-sky-700 bg-sky-50 border-sky-100'}`}>
             {followUp.isReturn
