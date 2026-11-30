@@ -194,6 +194,25 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
     return () => { cancelled = true; };
   }, [crm.id, fetchLeads, stagesKey, crm.auto_advance_time]);
 
+  // Leads também mudam por fora do quadro (Comando Comercial, Claude, outra aba).
+  // Recarrega ao voltar para a aba e a cada 60 s com a aba visível; nunca no meio de um arraste.
+  const activeLeadRef = React.useRef<AgencyLead | null>(null);
+  activeLeadRef.current = activeLead;
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || activeLeadRef.current) return;
+      fetchLeads(crm.id);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, [crm.id, fetchLeads]);
+
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
     const lead = leads.find(l => l.id === active.id);
