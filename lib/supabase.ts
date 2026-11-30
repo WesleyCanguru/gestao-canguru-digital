@@ -225,6 +225,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         explicitAgencyRef.current = true;
         return fromUrl;
       }
+      // Troca feita pelo menu (que recarrega a página logo depois): continua valendo como escolha explícita.
+      const switched = parseInt(sessionStorage.getItem('bolsa_agency_switch') || '', 10);
+      if (Number.isFinite(switched)) {
+        sessionStorage.removeItem('bolsa_agency_switch');
+        explicitAgencyRef.current = true;
+        return switched;
+      }
     } catch { /* segue com o localStorage */ }
     const v = localStorage.getItem(LS_AGENCY); return v ? parseInt(v, 10) : null;
   });
@@ -289,6 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const switchAgency = (id: number) => {
     explicitAgencyRef.current = true;
+    try { sessionStorage.setItem('bolsa_agency_switch', String(id)); } catch { /* ignore */ }
     setSelectedAgencyId(id);
     localStorage.setItem(LS_AGENCY, String(id));
     setActiveClientState(null);
