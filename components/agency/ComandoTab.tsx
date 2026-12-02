@@ -1,0 +1,508 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard, Send, MessageSquareText, Trophy, Copy, Check, Search, Undo2, ChevronDown,
+  Clock, Flame, Wallet, ListTodo, ArrowRight, RefreshCw,
+} from 'lucide-react';
+import { supabase, useAuth } from '../../lib/supabase';
+import { computeFollowUp } from '../../lib/followups';
+
+/**
+ * Comercial > Comando Comercial (antes era um artifact do Claude).
+ * Dados: comercial_fila (mensagens prontas por lead), comercial_kv (enviados, tarefas, placar, roteiros, plano),
+ * agency_leads e agency_lead_followups dos quadros de prospecção. Tudo com o login da Bolsa (RLS staff_all).
+ */
+
+export const COMANDO_AGENCIES = [1];
+const CRM_ADV = 'c4a6a205-0000-4000-8000-0000000000a5';
+const CRM_EU = 'c4a6a205-0000-4000-8000-0000000000e1';
+const CRMS = [CRM_ADV, CRM_EU];
+const LIMITE_DIA = 30;
+const CONVERSA = ['Em Conversa', 'Pediu e-mail', 'Repassado ao decisor', 'Reunião Marcada', 'Diagnóstico Vendido', 'Proposta Enviada'];
+const ABORDADOS = ['Mensagem Enviada', 'Retomar depois', 'Fechado', 'Sem Interesse / Perdido', ...CONVERSA];
+
+type Item = { k: string; n: string; m: string; g?: string; p: string; b?: string; t?: string; eu?: number; lid?: string; sal?: string; r?: number; o?: number };
+type Kv = Record<string, any>;
+type Aba = 'painel' | 'fila' | 'roteiros' | 'placar';
+
+const parisDay = (d: Date | string = new Date()) => {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(d)); } catch { return String(d).slice(0, 10); }
+};
+const greet = (tz: string) => {
+  let h = 12;
+  try { h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(new Date())); } catch { /* */ }
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+};
+const mensagem = (o: Item) => (o.eu ? greet('Europe/Lisbon') + (o.sal ? ', ' : '! ') + o.b : greet('America/Sao_Paulo') + ', ' + o.b);
+const brl = (n: number) => 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR');
+const dm = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const ORD: Record<string, number> = { 'sem-tag': 0, 'sem-whatsapp': 1, pergunta: 2, 'nao-anuncia': 3 };
+const TAG: Record<string, string> = { 'sem-tag': 'anuncia · sem tag', 'sem-whatsapp': 'anuncia · sem WhatsApp', pergunta: 'anuncia', 'nao-anuncia': 'não anuncia', europa: 'Portugal' };
+
+const card = 'bg-white rounded-3xl border border-black/[0.04] shadow-[0_4px_20px_rgba(0,0,0,0.03)]';
+const label = 'text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500';
+
+export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) => {
+  const { agencyId } = useAuth();
+  const [aba, setAba] = useState<Aba>('painel');
+  const [fila, setFila] = useState<Item[]>([]);
+  const [kv, setKv] = useState<Record<string, Kv>>({});
+  const [leads, setLeads] = useState<any[]>([]);
+  const [crms, setCrms] = useState<any[]>([]);
+  const [hist, setHist] = useState<any[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<Record<string, string>>({});
+  const hoje = parisDay();
+
+  const carregar = useCallback(async () => {
+    if (!agencyId) return;
+    const [f, k, l, c, h] = await Promise.all([
+      supabase.from('comercial_fila').select('item').eq('agency_id', agencyId).order('ordem'),
+      supabase.from('comercial_kv').select('collection,doc_id,data').eq('agency_id', agencyId).limit(5000),
+      supabase.from('agency_leads').select('id,crm_id,name,stage,stage_entered_at,created_at,form_data').in('crm_id', CRMS).limit(5000),
+      supabase.from('agency_crms').select('id,name,kanban_stages').in('id', CRMS),
+      supabase.from('agency_lead_followups').select('lead_id,stage,step,outcome,created_at').in('crm_id', CRMS).limit(10000),
+    ]);
+    const e = f.error || k.error || l.error || c.error || h.error;
+    if (e) { setErro('Não consegui carregar o Comando agora. Tente de novo em instantes.'); setCarregando(false); return; }
+    setFila((f.data || []).map((r: any) => r.item));
+    const m: Record<string, Kv> = {};
+    (k.data || []).forEach((r: any) => { (m[r.collection] = m[r.collection] || {})[r.doc_id] = r.data; });
+    setKv(m); setLeads(l.data || []); setCrms(c.data || []); setHist(h.data || []);
+    setErro(null); setCarregando(false);
+  }, [agencyId]);
+  useEffect(() => { carregar(); }, [carregar]);
+
+  const kvSet = async (col: string, id: string, data: any | null) => {
+    setKv(prev => { const n = { ...prev, [col]: { ...(prev[col] || {}) } }; if (data === null) delete n[col][id]; else n[col][id] = data; return n; });
+    const q = data === null
+      ? supabase.from('comercial_kv').delete().eq('agency_id', agencyId).eq('collection', col).eq('doc_id', id)
+      : supabase.from('comercial_kv').upsert({ agency_id: agencyId, collection: col, doc_id: id, data, updated_at: new Date().toISOString() });
+    const { error } = await q;
+    if (error) setAviso(a => ({ ...a, _: 'Não salvou agora. Recarregue e tente de novo.' }));
+  };
+
+  const enviados = kv.fila || {};
+  const marcar = async (o: Item) => {
+    const desfazer = !!enviados[o.k];
+    await kvSet('fila', o.k, desfazer ? null : { at: new Date().toISOString(), nome: o.n });
+    const to = desfazer ? 'A Contatar' : 'Mensagem Enviada', from = desfazer ? 'Mensagem Enviada' : 'A Contatar';
+    let q = supabase.from('agency_leads').update({ stage: to, stage_entered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('crm_id', o.eu ? CRM_EU : CRM_ADV).eq('stage', from);
+    if (o.eu) q = q.eq('form_data->>whatsapp', '+' + String(o.p).replace(/\D/g, ''));
+    else if (o.lid) q = q.eq('id', o.lid);
+    else { setAviso(a => ({ ...a, [o.k]: 'Lead sem vínculo no CRM: mova à mão.' })); return; }
+    const { data, error } = await q.select('id,stage');
+    const txt = error ? 'Não atualizou o CRM: mova à mão.'
+      : (data || []).length ? (desfazer ? 'Voltou para A Contatar no CRM ✓' : 'Movido para Mensagem Enviada no CRM ✓')
+      : 'O lead já estava em outra etapa no CRM, não mexi.';
+    setAviso(a => ({ ...a, [o.k]: txt }));
+    if (!error && (data || []).length) setLeads(ls => ls.map(l => (data || []).some((d: any) => d.id === l.id) ? { ...l, stage: to, stage_entered_at: new Date().toISOString() } : l));
+  };
+
+  // ---------- números ----------
+  const n = useMemo(() => {
+    const pend = (eu: boolean) => fila.filter(o => !!o.eu === eu && !enviados[o.k]);
+    const hojeDe = (eu: boolean) => fila.filter(o => !!o.eu === eu && enviados[o.k] && parisDay(enviados[o.k].at) === hoje).length;
+    const porCrm = (crm: string) => {
+      const c: Record<string, number> = {};
+      leads.filter(l => l.crm_id === crm).forEach(l => { c[l.stage] = (c[l.stage] || 0) + 1; });
+      return c;
+    };
+    const fu = { hoje: 0, atrasado: 0 };
+    const today = new Date();
+    leads.forEach(l => {
+      const crm = crms.find(c => c.id === l.crm_id);
+      const due = crm ? computeFollowUp(l, crm.kanban_stages || [], hist, today) : null;
+      if (due && (due.status === 'hoje' || due.status === 'atrasado')) fu[due.status]++;
+    });
+    const placar = kv.placar || {};
+    const caixaTotal = Object.values(placar).reduce((s: number, p: any) => s + (Number(p?.caixa) || 0), 0);
+    return { pendBR: pend(false), pendEU: pend(true), hojeBR: hojeDe(false), hojeEU: hojeDe(true), adv: porCrm(CRM_ADV), eu: porCrm(CRM_EU), fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
+  }, [fila, enviados, leads, crms, hist, kv.placar, hoje]);
+
+  const meta = { valor: Number(kv.config?.meta?.valor) || 20000, ate: kv.config?.meta?.ate || '2026-12-11' };
+
+  if (carregando) return <div className="p-10 text-center text-sm text-gray-500">Carregando o Comando…</div>;
+  if (erro) return <div className={`${card} p-10 text-center text-sm text-gray-600`}>{erro}</div>;
+
+  const abas: { id: Aba; nome: string; icon: any; badge?: number }[] = [
+    { id: 'painel', nome: 'Painel', icon: LayoutDashboard },
+    { id: 'fila', nome: 'Fila', icon: Send, badge: n.pendBR.length + n.pendEU.length },
+    { id: 'roteiros', nome: 'Roteiros', icon: MessageSquareText },
+    { id: 'placar', nome: 'Placar', icon: Trophy },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-serif font-bold text-gray-900 tracking-tight">Comando Comercial</h2>
+          <p className="text-sm text-gray-600 mt-1">Prospecção do dia: quem abordar, o que responder e quanto entrou.</p>
+        </div>
+        <button onClick={() => { setCarregando(true); carregar(); }} className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900">
+          <RefreshCw size={16} /> Atualizar
+        </button>
+      </div>
+
+      <nav className="flex gap-1 bg-white rounded-2xl border border-black/[0.05] p-1 w-fit max-w-full overflow-x-auto" aria-label="Seções do Comando">
+        {abas.map(a => (
+          <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap ${aba === a.id ? 'bg-[#0f1115] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>
+            <a.icon size={16} /> {a.nome}
+            {!!a.badge && <span className={`text-[11px] px-1.5 rounded-full ${aba === a.id ? 'bg-white/20' : 'bg-gray-100'}`}>{a.badge}</span>}
+          </button>
+        ))}
+      </nav>
+      {aviso._ && <p className="text-sm text-amber-700">{aviso._}</p>}
+
+      {aba === 'painel' && <Painel n={n} fila={fila} enviados={enviados} kv={kv} hoje={hoje} meta={meta} leads={leads}
+        marcar={marcar} aviso={aviso} kvSet={kvSet} irPara={setAba} onOpenCRM={onOpenCRM} />}
+      {aba === 'fila' && <Fila fila={fila} enviados={enviados} marcar={marcar} aviso={aviso} n={n} />}
+      {aba === 'roteiros' && <Roteiros kv={kv} />}
+      {aba === 'placar' && <Placar kv={kv} kvSet={kvSet} hoje={hoje} meta={meta} n={n} enviados={enviados} hist={hist} />}
+    </div>
+  );
+};
+
+// ================= Painel =================
+const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marcar, aviso, kvSet, irPara, onOpenCRM }) => {
+  const [mercado, setMercado] = useState<'br' | 'eu'>(n.pendEU.length && !n.pendBR.length ? 'eu' : n.pendBR.length ? 'br' : 'eu');
+  const lista: Item[] = ordenar(mercado === 'eu' ? n.pendEU : n.pendBR);
+  const prox = lista[0];
+  const plano = kv.plano?.[hoje];
+  const checks = kv.checks || {};
+  const emConversa = leads.filter((l: any) => CONVERSA.includes(l.stage))
+    .map((l: any) => ({ ...l, dias: Math.floor((Date.now() - new Date(l.stage_entered_at || l.created_at).getTime()) / 864e5) }))
+    .sort((a: any, b: any) => b.dias - a.dias);
+  const pct = Math.min(100, Math.round(n.caixaTotal * 100 / meta.valor));
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Kpi icon={Send} titulo="Enviadas hoje" valor={`${n.hojeBR + n.hojeEU}`} sub={`Brasil ${n.hojeBR}/${LIMITE_DIA} · Portugal ${n.hojeEU}/${LIMITE_DIA}`}
+          alerta={n.hojeBR >= LIMITE_DIA || n.hojeEU >= LIMITE_DIA ? 'Limite do dia atingido em um país' : undefined} />
+        <Kpi icon={ListTodo} titulo="Na fila" valor={`${n.pendBR.length + n.pendEU.length}`} sub={`Brasil ${n.pendBR.length} · Portugal ${n.pendEU.length}`} />
+        <Kpi icon={Clock} titulo="Follow-ups para hoje" valor={`${n.fu.hoje + n.fu.atrasado}`} sub={n.fu.atrasado ? `${n.fu.atrasado} atrasados` : 'nenhum atrasado'}
+          alerta={n.fu.atrasado ? 'Tem follow-up atrasado' : undefined} acao={onOpenCRM ? { txt: 'Abrir no CRM', fn: onOpenCRM } : undefined} />
+        <Kpi icon={Wallet} titulo="Caixa" valor={brl(n.caixaTotal)} sub={`meta ${brl(meta.valor)} até ${dm(meta.ate)}`} barra={pct} />
+      </div>
+
+      <div className="grid lg:grid-cols-5 gap-6">
+        <section className={`${card} p-6 lg:col-span-3`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <p className={label}>Próxima mensagem</p>
+              <h3 className="text-xl font-serif font-bold text-gray-900 mt-1">{prox ? prox.n : 'Fila zerada'}</h3>
+            </div>
+            <Seg valor={mercado} set={setMercado} opcoes={[['br', `Brasil · ${n.pendBR.length}`], ['eu', `Portugal · ${n.pendEU.length}`]]} />
+          </div>
+          {prox ? <LeadCard o={prox} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
+            <p className="text-sm text-gray-600">Nada pendente neste país. Peça ao Claude a próxima lista.</p>}
+          {lista.length > 1 && (
+            <button onClick={() => irPara('fila')} className="mt-4 flex items-center gap-1 text-sm font-bold text-[#20364d] hover:underline">
+              Ver as outras {lista.length - 1} na fila <ArrowRight size={14} />
+            </button>
+          )}
+        </section>
+
+        <section className={`${card} p-6 lg:col-span-2`}>
+          <p className={label}>Tarefas de hoje</p>
+          {plano ? (
+            <>
+              <h3 className="text-lg font-serif font-bold text-gray-900 mt-1 mb-3">{plano.t}</h3>
+              <ul className="space-y-2">
+                {(plano.items || []).map((it: any[]) => {
+                  const feito = !!checks[it[0]];
+                  return (
+                    <li key={it[0]}>
+                      <label className={`flex gap-3 items-start p-3 rounded-2xl cursor-pointer ${feito ? 'bg-emerald-50' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                        <input type="checkbox" checked={feito} className="mt-1 w-4 h-4 accent-emerald-700"
+                          onChange={() => kvSet('checks', it[0], feito ? null : { done: true, at: new Date().toISOString() })} />
+                        <span className="min-w-0">
+                          <span className={`block text-sm font-semibold ${feito ? 'line-through text-gray-500' : 'text-gray-900'}`}>{it[1]}</span>
+                          <span className="text-xs text-gray-500">{[it[2] && `${it[2]} Paris`, it[3]].filter(Boolean).join(' · ')}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : <p className="text-sm text-gray-600 mt-2">Sem plano para hoje. Foque na fila e nos follow-ups.</p>}
+        </section>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Funil titulo="Advocacia (Brasil)" c={n.adv} />
+        <Funil titulo="Portugal" c={n.eu} />
+      </div>
+
+      <section className={`${card} p-6`}>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2"><Flame size={18} className="text-orange-600" /><p className={label}>Em conversa agora ({emConversa.length})</p></div>
+          {onOpenCRM && <button onClick={onOpenCRM} className="text-sm font-bold text-[#20364d] hover:underline">Abrir CRM</button>}
+        </div>
+        {emConversa.length ? (
+          <div className="divide-y divide-gray-100">
+            {emConversa.slice(0, 12).map((l: any) => (
+              <div key={l.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-gray-900 truncate">{l.name}</p>
+                  <p className="text-xs text-gray-500">{l.crm_id === CRM_EU ? 'Portugal' : 'Advocacia'} · {l.stage}</p>
+                </div>
+                <span className={`text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap ${l.dias >= 3 ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-600'}`}>
+                  {l.dias === 0 ? 'hoje' : `há ${l.dias} ${l.dias === 1 ? 'dia' : 'dias'}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-sm text-gray-600">Ninguém em conversa agora.</p>}
+      </section>
+    </div>
+  );
+};
+
+const Kpi: React.FC<{ icon: any; titulo: string; valor: string; sub: string; alerta?: string; barra?: number; acao?: { txt: string; fn: () => void } }> =
+  ({ icon: Icon, titulo, valor, sub, alerta, barra, acao }) => (
+    <div className={`${card} p-5`}>
+      <div className="flex items-center gap-2 text-gray-500"><Icon size={16} /><span className={label}>{titulo}</span></div>
+      <p className="text-3xl font-extrabold tracking-tight text-gray-900 mt-3 tabular-nums">{valor}</p>
+      <p className="text-xs text-gray-600 mt-1">{sub}</p>
+      {barra != null && <div className="h-1.5 rounded-full bg-gray-100 mt-3 overflow-hidden"><div className="h-full bg-[#20364d]" style={{ width: `${barra}%` }} /></div>}
+      {alerta && <p className="text-xs font-semibold text-amber-700 mt-2">{alerta}</p>}
+      {acao && <button onClick={acao.fn} className="text-xs font-bold text-[#20364d] hover:underline mt-2">{acao.txt}</button>}
+    </div>
+  );
+
+const Funil: React.FC<{ titulo: string; c: Record<string, number> }> = ({ titulo, c }) => {
+  const soma = (ks: string[]) => ks.reduce((s, k) => s + (c[k] || 0), 0);
+  const total = Object.values(c).reduce((s, v) => s + v, 0);
+  const abord = soma(ABORDADOS);
+  const conv = soma(CONVERSA) + (c['Fechado'] || 0) + (c['Retomar depois'] || 0);
+  const linhas: [string, number][] = [
+    ['A contatar', c['A Contatar'] || 0],
+    ['Abordados', abord],
+    ['Responderam', conv],
+    ['Reunião ou proposta', soma(['Reunião Marcada', 'Diagnóstico Vendido', 'Proposta Enviada'])],
+    ['Fechados', c['Fechado'] || 0],
+  ];
+  const max = Math.max(1, ...linhas.map(l => l[1]));
+  return (
+    <section className={`${card} p-6`}>
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h3 className="text-lg font-serif font-bold text-gray-900">{titulo}</h3>
+        <span className="text-xs text-gray-600">{total} leads · resposta {abord ? Math.round(conv * 100 / abord) : 0}%</span>
+      </div>
+      <div className="space-y-2.5">
+        {linhas.map(([nome, v]) => (
+          <div key={nome} className="grid grid-cols-[130px_1fr_40px] items-center gap-3 text-sm">
+            <span className="text-gray-600">{nome}</span>
+            <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-[#20364d]" style={{ width: `${v * 100 / max}%` }} /></div>
+            <span className="font-bold text-gray-900 text-right tabular-nums">{v}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const Seg: React.FC<{ valor: string; set: (v: any) => void; opcoes: [string, string][] }> = ({ valor, set, opcoes }) => (
+  <div className="flex gap-1 bg-gray-50 rounded-xl p-1" role="group">
+    {opcoes.map(([v, t]) => (
+      <button key={v} onClick={() => set(v)} aria-pressed={valor === v}
+        className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${valor === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600'}`}>{t}</button>
+    ))}
+  </div>
+);
+
+const ordenar = (l: Item[]) => [...l].sort((a, b) => ((a.r || 1) - (b.r || 1)) || ((a.o || 0) - (b.o || 0)) || ((ORD[a.t || ''] || 0) - (ORD[b.t || ''] || 0)));
+
+const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void; aviso?: string; aberto?: boolean }> = ({ o, enviado, marcar, aviso, aberto }) => {
+  const [open, setOpen] = useState(!!aberto);
+  const [copiado, setCopiado] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const temMsg = !!o.b;
+  const msg = temMsg ? mensagem(o) : '';
+  return (
+    <div className={`rounded-2xl border p-4 ${enviado ? 'bg-emerald-50/60 border-transparent' : 'bg-white border-black/[0.06]'}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {!aberto && <p className="font-bold text-gray-900">{o.n}</p>}
+          <p className="text-xs text-gray-600 mt-0.5">{o.m}{o.t && TAG[o.t] ? ` · ${TAG[o.t]}` : ''}</p>
+          {o.g && <p className="text-xs text-gray-500 mt-0.5">Gancho: {o.g}</p>}
+        </div>
+        {!aberto && !enviado && temMsg && (
+          <button onClick={() => setOpen(!open)} aria-expanded={open} className="p-1 text-gray-500 hover:text-gray-900" aria-label="Ver mensagem">
+            <ChevronDown size={18} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
+          </button>
+        )}
+      </div>
+      {!enviado && !temMsg && <p className="mt-3 text-xs text-gray-600">Mensagem não guardada nesta fila. Pegue o texto na aba Roteiros.</p>}
+      {open && !enviado && temMsg && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{msg}</pre>}
+      <div className="flex flex-wrap items-center gap-2 mt-3">
+        {!enviado && temMsg && (
+          <a href={`https://wa.me/${String(o.p).replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
+            className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800">Abrir WhatsApp</a>
+        )}
+        {!enviado && temMsg && (
+          <button onClick={() => { navigator.clipboard?.writeText(msg).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); }); }}
+            className="px-3 py-2 rounded-xl border border-black/[0.08] text-sm font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+            {copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? 'Copiado' : 'Copiar'}
+          </button>
+        )}
+        <button disabled={ocupado} onClick={async () => { setOcupado(true); await marcar(o); setOcupado(false); }}
+          className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 disabled:opacity-50 ${enviado ? 'border border-black/[0.08] text-gray-700 hover:bg-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
+          {enviado ? <><Undo2 size={14} /> Desfazer</> : <><Check size={14} /> Enviado</>}
+        </button>
+        {aviso && <span className="text-xs text-gray-600">{aviso}</span>}
+      </div>
+    </div>
+  );
+};
+
+// ================= Fila =================
+const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n }) => {
+  const [modo, setModo] = useState<'br' | 'eu' | 'env'>(n.pendBR.length ? 'br' : 'eu');
+  const [busca, setBusca] = useState('');
+  const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const q = norm(busca.trim());
+  let itens: Item[] = modo === 'env'
+    ? fila.filter((o: Item) => enviados[o.k]).sort((a: Item, b: Item) => String(enviados[b.k].at).localeCompare(String(enviados[a.k].at)))
+    : ordenar(modo === 'eu' ? n.pendEU : n.pendBR);
+  if (q) itens = itens.filter(o => norm(o.n + ' ' + o.m + ' ' + (o.g || '')).includes(q));
+  const hojeMercado = modo === 'eu' ? n.hojeEU : n.hojeBR;
+  return (
+    <div className="space-y-4">
+      <div className={`${card} p-4 flex flex-wrap items-center gap-3 justify-between`}>
+        <Seg valor={modo} set={setModo} opcoes={[['br', `Brasil · ${n.pendBR.length}`], ['eu', `Portugal · ${n.pendEU.length}`], ['env', 'Enviados']]} />
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome, cidade ou área" aria-label="Buscar na fila"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-black/[0.08] text-sm bg-white" />
+        </div>
+        {modo !== 'env' && <span className={`text-xs font-bold ${hojeMercado >= LIMITE_DIA ? 'text-amber-700' : 'text-gray-600'}`}>Hoje: {hojeMercado}/{LIMITE_DIA}</span>}
+      </div>
+      <p className="text-xs text-gray-600">WhatsApp 1:1, nunca em lista. Brasil a partir das 13h de Paris; Portugal a partir das 11h. O cumprimento muda sozinho pelo horário. "Enviado" move o lead para Mensagem Enviada no CRM.</p>
+      <div className="grid gap-3">
+        {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
+          : <p className={`${card} p-8 text-center text-sm text-gray-600`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
+        {itens.length > 80 && <p className="text-xs text-gray-500 text-center">Mostrando 80 de {itens.length}. Use a busca para achar outro.</p>}
+      </div>
+    </div>
+  );
+};
+
+// ================= Roteiros =================
+const Roteiros: React.FC<{ kv: Record<string, Kv> }> = ({ kv }) => {
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const todos = Object.entries(kv.roteiros || {}).map(([id, r]: [string, any]) => ({ id, ...r })).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  const q = norm(busca.trim());
+  const lista = todos.filter(r => (filtro === 'todos' || r.mercado === filtro) && (!q || norm(r.titulo + ' ' + r.texto + ' ' + r.dica + ' ' + r.grupo).includes(q)));
+  const grupos: [string, any[]][] = [];
+  lista.forEach(r => { const g = grupos.find(x => x[0] === r.grupo); if (g) g[1].push(r); else grupos.push([r.grupo, [r]]); });
+  return (
+    <div className="space-y-4">
+      <div className={`${card} p-4 flex flex-wrap items-center gap-3`}>
+        <Seg valor={filtro} set={setFiltro} opcoes={[['todos', 'Todos'], ['advocacia', 'Advocacia'], ['portugal', 'Portugal'], ['caixa', 'Fechar venda']]} />
+        <div className="relative flex-1 min-w-[200px]">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input value={busca} onChange={e => setBusca(e.target.value)} placeholder='O que a pessoa disse? Ex.: "temos agência", robô, preço' aria-label="Buscar roteiro"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-black/[0.08] text-sm bg-white" />
+        </div>
+      </div>
+      {!grupos.length && <p className={`${card} p-8 text-center text-sm text-gray-600`}>Nenhum roteiro encontrado.</p>}
+      {grupos.map(([g, rs]) => (
+        <section key={g} className={`${card} p-2`}>
+          <p className={`${label} px-4 pt-3 pb-2`}>{g}</p>
+          {rs.map(r => {
+            const open = aberto === r.id || !!q;
+            return (
+              <div key={r.id} className="border-t border-gray-100 first:border-t-0">
+                <div className="flex items-center gap-2 px-2">
+                  <button onClick={() => setAberto(open && aberto === r.id ? null : r.id)} aria-expanded={open}
+                    className="flex-1 flex items-center gap-2 text-left px-2 py-3 min-w-0">
+                    <ChevronDown size={16} className={`flex-none text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+                    <span className="text-sm font-semibold text-gray-900">{r.titulo}</span>
+                    {r.canal && <span className="text-xs text-gray-500 hidden sm:inline">· {r.canal}</span>}
+                  </button>
+                  <button onClick={() => navigator.clipboard?.writeText(r.texto).then(() => { setCopiado(r.id); setTimeout(() => setCopiado(null), 1500); })}
+                    className={`flex-none px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${copiado === r.id ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
+                    {copiado === r.id ? <Check size={12} /> : <Copy size={12} />} {copiado === r.id ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+                {open && (
+                  <div className="px-4 pb-4 space-y-2">
+                    <pre className="whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{r.texto}</pre>
+                    {r.dica && <p className="text-xs text-gray-600 leading-relaxed">{r.dica}</p>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+};
+
+// ================= Placar =================
+const Placar: React.FC<any> = ({ kv, kvSet, hoje, meta, n, enviados, hist }) => {
+  const placar = kv.placar || {};
+  const [valor, setValor] = useState<string>(n.caixaHoje ? String(n.caixaHoje) : '');
+  const [salvo, setSalvo] = useState('');
+  const dias: Record<string, { msg: number; fu: number; caixa: number }> = {};
+  const add = (d: string) => (dias[d] = dias[d] || { msg: 0, fu: 0, caixa: 0 });
+  Object.values(enviados).forEach((e: any) => { if (e?.at) add(parisDay(e.at)).msg++; });
+  hist.filter((h: any) => h.outcome === 'feito').forEach((h: any) => add(parisDay(h.created_at)).fu++);
+  Object.entries(placar).forEach(([d, p]: [string, any]) => { add(d).caixa = Number(p?.caixa) || 0; });
+  const ordem = Object.keys(dias).sort().reverse();
+  const salvar = async () => {
+    const v = valor === '' ? 0 : Number(valor);
+    await kvSet('placar', hoje, { ...(placar[hoje] || {}), caixa: v });
+    setSalvo('Salvo.'); setTimeout(() => setSalvo(''), 1500);
+  };
+  return (
+    <div className="space-y-6">
+      <div className="grid md:grid-cols-3 gap-4">
+        <div className={`${card} p-6 md:col-span-2`}>
+          <p className={label}>Caixa recebido</p>
+          <p className="text-4xl font-extrabold tracking-tight text-gray-900 mt-2 tabular-nums">{brl(n.caixaTotal)}</p>
+          <div className="h-2 rounded-full bg-gray-100 mt-4 overflow-hidden"><div className="h-full bg-[#20364d]" style={{ width: `${Math.min(100, n.caixaTotal * 100 / meta.valor)}%` }} /></div>
+          <p className="text-xs text-gray-600 mt-2">Meta {brl(meta.valor)} até {dm(meta.ate)} · faltam {brl(Math.max(0, meta.valor - n.caixaTotal))}</p>
+        </div>
+        <div className={`${card} p-6`}>
+          <label htmlFor="caixa-hoje" className={label}>Caixa de hoje ({dm(hoje)})</label>
+          <div className="flex gap-2 mt-3">
+            <input id="caixa-hoje" type="number" min={0} inputMode="numeric" value={valor} onChange={e => setValor(e.target.value)}
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-black/[0.08] text-lg font-bold tabular-nums" placeholder="0" />
+            <button onClick={salvar} className="px-4 py-2 rounded-xl bg-[#0f1115] text-white text-sm font-bold">Salvar</button>
+          </div>
+          <p className="text-xs text-gray-600 mt-2 min-h-[1rem]">{salvo || 'Só o que caiu na conta.'}</p>
+        </div>
+      </div>
+      <section className={`${card} p-6 overflow-x-auto`}>
+        <p className={`${label} mb-3`}>Por dia</p>
+        <table className="w-full text-sm">
+          <thead><tr className="text-left text-[11px] uppercase tracking-wider text-gray-500">
+            <th className="py-2 pr-4">Dia</th><th className="py-2 pr-4 text-right">1ª mensagem</th><th className="py-2 pr-4 text-right">Follow-ups</th><th className="py-2 text-right">Caixa</th>
+          </tr></thead>
+          <tbody>
+            {ordem.map(d => (
+              <tr key={d} className="border-t border-gray-100">
+                <td className="py-2 pr-4 font-semibold text-gray-900">{dm(d)}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{dias[d].msg}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{dias[d].fu}</td>
+                <td className="py-2 text-right tabular-nums">{brl(dias[d].caixa)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+};
