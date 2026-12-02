@@ -72,11 +72,12 @@ import { ReceivePaymentModal, ReceiveResult } from './ReceivePaymentModal';
 import { FluxoCaixaTab } from '../financeiro/FluxoCaixaTab';
 import { ResultadoMesTab } from '../financeiro/ResultadoMesTab';
 import { SociosTab } from '../financeiro/SociosTab';
+import { ProjecaoTab } from '../financeiro/ProjecaoTab';
 import { useAuth } from '../../lib/supabase';
 import { LineChart as LineChartIcon, Handshake } from 'lucide-react';
 
 export interface FinanceiroTabProps {
-  initialSubTab?: 'overview' | 'faturamento' | 'despesas' | 'fluxo' | 'resultado' | 'socios' | 'indicacao';
+  initialSubTab?: 'overview' | 'faturamento' | 'despesas' | 'fluxo' | 'resultado' | 'socios' | 'indicacao' | 'projecao';
   initialMonthYear?: string;
   initialClientFilter?: string;
   onNavigateToContracts?: (clientId?: string) => void;
@@ -154,10 +155,10 @@ export const FinanceiroTab: React.FC<FinanceiroTabProps> = ({
   onNavigateToClient
 }) => {
   const [currentMonthYear, setCurrentMonthYear] = useState(initialMonthYear || dayjs().format('YYYY-MM'));
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'faturamento' | 'despesas' | 'fluxo' | 'resultado' | 'socios' | 'indicacao'>(initialSubTab || 'overview');
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'faturamento' | 'despesas' | 'fluxo' | 'resultado' | 'socios' | 'indicacao' | 'projecao'>(initialSubTab || 'overview');
   const [clientSearchFilter, setClientSearchFilter] = useState(initialClientFilter || '');
   const { agencyId } = useAuth();
-  const isPeriodTab = activeSubTab === 'fluxo' || activeSubTab === 'resultado' || activeSubTab === 'socios';
+  const isPeriodTab = activeSubTab === 'fluxo' || activeSubTab === 'resultado' || activeSubTab === 'socios' || activeSubTab === 'projecao';
   const { ltvList, ltvMap } = useAgencyClientsLtv();
 
   useEffect(() => {
@@ -980,6 +981,21 @@ export const FinanceiroTab: React.FC<FinanceiroTabProps> = ({
           >
             <Handshake size={15} />
             <span>Sócios</span>
+          </button>
+          )}
+
+          {agencyId === 7 && (
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('projecao')}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+              activeSubTab === 'projecao'
+                ? 'bg-white text-brand-dark shadow-sm'
+                : 'text-gray-500 hover:text-brand-dark hover:bg-white/50'
+            }`}
+          >
+            <TrendingUp size={15} />
+            <span>Projeção</span>
           </button>
           )}
 
@@ -2149,6 +2165,9 @@ export const FinanceiroTab: React.FC<FinanceiroTabProps> = ({
       )}
       {activeSubTab === 'socios' && agencyId === 7 && (
         <SociosTab baseCurrency={baseCurrency} fxRates={fxRates} hideValues={hideValues} />
+      )}
+      {activeSubTab === 'projecao' && agencyId === 7 && (
+        <ProjecaoTab baseCurrency={baseCurrency} fxRates={fxRates} hideValues={hideValues} />
       )}
       {showExpenseModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-brand-dark/20 backdrop-blur-sm">
