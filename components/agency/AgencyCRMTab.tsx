@@ -7,7 +7,7 @@ import { CRMSettings } from './CRMSettings';
 
 export const AgencyCRMTab: React.FC = () => {
   const { crms, loading, fetchCRMs, createCRM } = useAgencyCRM();
-  const [activeCRMId, setActiveCRMId] = useState<string | null>(null);
+  const [activeCRMId, setActiveCRMId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('crm'));
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [editingCRM, setEditingCRM] = useState<AgencyCRM | null>(null);
 
@@ -16,10 +16,9 @@ export const AgencyCRMTab: React.FC = () => {
   }, [fetchCRMs]);
 
   useEffect(() => {
-    if (crms.length > 0 && !activeCRMId) {
+    if (crms.length > 0 && !crms.some(crm => crm.id === activeCRMId)) {
       setActiveCRMId(crms[0].id);
-    } else if (crms.length === 0) {
-      setActiveCRMId(null);
+
     }
   }, [crms, activeCRMId]);
 
