@@ -42,10 +42,12 @@ import {
   BarChart3,
   NotebookPen,
   HeartHandshake,
-  FolderLock
+  FolderLock,
+  Send
 } from 'lucide-react';
 import { useAuth, supabase } from '../lib/supabase';
 import { pagesForAgency } from './agency/PageVisitsPanel';
+import { COMANDO_AGENCIES } from './agency/ComandoTab';
 import { Logo } from './Logo';
 import { Client } from '../types';
 
@@ -146,6 +148,7 @@ export const Navigation: React.FC<SidebarProps> = ({
     if (id === 'financeiro' || id === 'metas') return can('view_finance');
     if (id === 'equipe' || id === 'pessoas') return can('manage_team');
     if (id === 'paginas') return pagesForAgency(agencyId).length > 0;
+    if (id === 'comando') return !!agencyId && COMANDO_AGENCIES.includes(agencyId);
     return true;
   };
   const agencyGroups: NavGroup[] = ([
@@ -164,6 +167,7 @@ export const Navigation: React.FC<SidebarProps> = ({
       { id: 'contratos', label: 'Contratos', icon: FileText },
       { id: 'propostas', label: 'Propostas', icon: Sparkles },
       { id: 'paginas', label: 'Páginas de apresentação', icon: Presentation },
+      { id: 'comando', label: 'Comando Comercial', icon: Send },
     ] },
     { id: 'g-operacao', label: 'Operação', icon: ClipboardList, items: [
       { id: 'tasks', label: 'Processos & Tarefas', icon: ClipboardList },
