@@ -18,6 +18,16 @@ const SITES: Record<string, { clientId: string; agencyId: number; origins: strin
 
 // Agency's own sites -> agency_crms / agency_leads (the agency's own pipeline, not a client's CRM).
 const AGENCY_SITES: Record<string, { agencyId: number; crmId: string; label: string; origins: string[]; previewRe?: RegExp }> = {
+  "canguru-uk": {
+    agencyId: 1,
+    crmId: "c4a6a205-0000-4000-8000-0000000000e4",
+    label: "Canguru · Reino Unido",
+    origins: [
+      "https://cangurudigitalgroup.com",
+      "https://www.cangurudigitalgroup.com",
+      "https://site-canguru-digital-ingl-1g0dlzo68-wesleys-projects-38b0d2c5.vercel.app",
+    ],
+  },
   joeygrowth: {
     agencyId: 7,
     crmId: "a7e0c0de-0000-4000-8000-000000000007",
@@ -94,7 +104,7 @@ async function telegram(text: string) {
 }
 
 async function handleAgencySite(
-  body: Record<string, unknown>, site: typeof AGENCY_SITES[string], headers: Record<string, string>,
+  body: Record<string, unknown>, site: typeof AGENCY_SITES[string], headers: Record<string, string>, requirePhone = true,
 ) {
   if (clean(body.hp)) return new Response(JSON.stringify({ ok: true }), { status: 200, headers }); // honeypot
 
@@ -102,7 +112,10 @@ async function handleAgencySite(
   const email = clean(body.email, 160);
   const phone = clean(body.phone, 30).replace(/[^0-9+]/g, "");
   const company = clean(body.company, 160);
-  if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || phone.replace(/\D/g, "").length < 10 || !company) {
+  if (name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || (requirePhone && phone.replace(/\D/g, "").length < 10) || !company) {
+    return new Response(JSON.stringify({ ok: false, error: "fields" }), { status: 422, headers });
+  }
+  if (!requirePhone && !clean(body.message, 2000)) {
     return new Response(JSON.stringify({ ok: false, error: "fields" }), { status: 422, headers });
   }
   const utm = readUtm(body);
@@ -138,9 +151,9 @@ async function handleAgencySite(
   });
   if (error) { console.error(error); return new Response(JSON.stringify({ ok: false, error: "db" }), { status: 500, headers }); }
 
-  await telegram(
+  if (site !== AGENCY_SITES["canguru-uk"]) await telegram(
     `🦘 ${site.label} · novo lead do site\n${name} · ${company}\n${form.tipo_negocio}${form.vende_para ? " · vende para: " + form.vende_para : ""}${form.cidade ? " · " + form.cidade : ""}${form.verba_anuncios ? "\nVerba: " + form.verba_anuncios : ""}\n` +
-    `📞 ${phone} · ✉️ ${email}\nOrigem: ${source} · SMS: ${form.sms_consent}` +
+    `${phone ? `📞 ${phone} · ` : ""}✉️ ${email}\nOrigem: ${source} · SMS: ${form.sms_consent}` +
     (form.mensagem ? `\n“${form.mensagem.slice(0, 300)}”` : ""),
   );
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
@@ -161,7 +174,7 @@ Deno.serve(async (req) => {
   if (agencySite) {
     const ok = !!origin && (agencySite.origins.includes(origin) || !!agencySite.previewRe?.test(origin));
     if (!ok) return new Response(JSON.stringify({ ok: false, error: "origin" }), { status: 403, headers });
-    return handleAgencySite(body, agencySite, headers);
+    return handleAgencySite(body, agencySite, headers, siteKey !== "canguru-uk");
   }
 
   // ---- v8 flow (client landing pages -> client_leads), unchanged ----
