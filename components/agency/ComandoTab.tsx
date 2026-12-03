@@ -15,12 +15,23 @@ import { computeFollowUp } from '../../lib/followups';
 export const COMANDO_AGENCIES = [1];
 const CRM_ADV = 'c4a6a205-0000-4000-8000-0000000000a5';
 const CRM_EU = 'c4a6a205-0000-4000-8000-0000000000e1';
-const CRMS = [CRM_ADV, CRM_EU];
+const CRM_UK = 'c4a6a205-0000-4000-8000-0000000000e4'; // Reino Unido (nativos)
+const CRM_CD = 'b1880b07-be62-453b-b5e7-5d77b877dbc8'; // CRM Condomínio
+const CRMS = [CRM_ADV, CRM_EU, CRM_UK, CRM_CD];
+const LIMITE_UK = 20;
 const LIMITE_DIA = 30;
 const CONVERSA = ['Em Conversa', 'Pediu e-mail', 'Repassado ao decisor', 'Reunião Marcada', 'Diagnóstico Vendido', 'Proposta Enviada'];
 const ABORDADOS = ['Mensagem Enviada', 'Retomar depois', 'Fechado', 'Sem Interesse / Perdido', ...CONVERSA];
 
-type Item = { k: string; n: string; m: string; g?: string; p: string; b?: string; t?: string; eu?: number; lid?: string; sal?: string; r?: number; o?: number };
+// uk=1: e-mail para nativo do Reino Unido (em = destinatário, s = assunto, b = corpo inteiro). O Wesley copia e envia à mão pelo Zoho.
+type Item = { k: string; n: string; m: string; g?: string; p: string; b?: string; t?: string; eu?: number; uk?: number; cd?: number; em?: string; s?: string; lid?: string; sal?: string; r?: number; o?: number };
+// cd=1: CRM Condomínio (WhatsApp, Brasil, ligado pelo lid).
+type Mercado = 'br' | 'cd' | 'eu' | 'uk';
+const MERCADOS: Mercado[] = ['br', 'cd', 'eu', 'uk'];
+const mk = (o: Item): Mercado => (o.uk ? 'uk' : o.eu ? 'eu' : o.cd ? 'cd' : 'br');
+const CRM_DE: Record<Mercado, string> = { br: CRM_ADV, cd: CRM_CD, eu: CRM_EU, uk: CRM_UK };
+const NOME: Record<Mercado, string> = { br: 'Advocacia', cd: 'Condomínio', eu: 'Portugal', uk: 'UK nativos' };
+const limite = (m: Mercado) => (m === 'uk' ? LIMITE_UK : LIMITE_DIA);
 type Kv = Record<string, any>;
 type Aba = 'painel' | 'fila' | 'roteiros' | 'placar';
 
@@ -32,7 +43,7 @@ const greet = (tz: string) => {
   try { h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(new Date())); } catch { /* */ }
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 };
-const mensagem = (o: Item) => (o.eu ? greet('Europe/Lisbon') + (o.sal ? ', ' : '! ') + o.b : greet('America/Sao_Paulo') + ', ' + o.b);
+const mensagem = (o: Item) => (o.uk ? (o.b || '') : o.eu ? greet('Europe/Lisbon') + (o.sal ? ', ' : '! ') + o.b : greet('America/Sao_Paulo') + ', ' + o.b);
 const brl = (n: number) => 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR');
 const dm = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const ORD: Record<string, number> = { 'sem-tag': 0, 'sem-whatsapp': 1, pergunta: 2, 'nao-anuncia': 3 };
@@ -88,8 +99,10 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     await kvSet('fila', o.k, desfazer ? null : { at: new Date().toISOString(), nome: o.n });
     const to = desfazer ? 'A Contatar' : 'Mensagem Enviada', from = desfazer ? 'Mensagem Enviada' : 'A Contatar';
     let q = supabase.from('agency_leads').update({ stage: to, stage_entered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('crm_id', o.eu ? CRM_EU : CRM_ADV).eq('stage', from);
-    if (o.eu) q = q.eq('form_data->>whatsapp', '+' + String(o.p).replace(/\D/g, ''));
+      .eq('crm_id', CRM_DE[mk(o)]).eq('stage', from);
+    if ((o.uk || o.cd) && o.lid) q = q.eq('id', o.lid);
+    else if (o.uk || o.cd) { setAviso(a => ({ ...a, [o.k]: 'Lead sem vínculo no CRM: mova à mão.' })); return; }
+    else if (o.eu) q = q.eq('form_data->>whatsapp', '+' + String(o.p).replace(/\D/g, ''));
     else if (o.lid) q = q.eq('id', o.lid);
     else { setAviso(a => ({ ...a, [o.k]: 'Lead sem vínculo no CRM: mova à mão.' })); return; }
     const { data, error } = await q.select('id,stage');
@@ -102,8 +115,8 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 
   // ---------- números ----------
   const n = useMemo(() => {
-    const pend = (eu: boolean) => fila.filter(o => !!o.eu === eu && !enviados[o.k]);
-    const hojeDe = (eu: boolean) => fila.filter(o => !!o.eu === eu && enviados[o.k] && parisDay(enviados[o.k].at) === hoje).length;
+    const pend = (m: Mercado) => fila.filter(o => mk(o) === m && !enviados[o.k]);
+    const hojeDe = (m: Mercado) => fila.filter(o => mk(o) === m && enviados[o.k] && parisDay(enviados[o.k].at) === hoje).length;
     const porCrm = (crm: string) => {
       const c: Record<string, number> = {};
       leads.filter(l => l.crm_id === crm).forEach(l => { c[l.stage] = (c[l.stage] || 0) + 1; });
@@ -118,7 +131,9 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     });
     const placar = kv.placar || {};
     const caixaTotal = Object.values(placar).reduce((s: number, p: any) => s + (Number(p?.caixa) || 0), 0);
-    return { pendBR: pend(false), pendEU: pend(true), hojeBR: hojeDe(false), hojeEU: hojeDe(true), adv: porCrm(CRM_ADV), eu: porCrm(CRM_EU), fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
+    const pendM = { br: pend('br'), cd: pend('cd'), eu: pend('eu'), uk: pend('uk') };
+    const hojeM = { br: hojeDe('br'), cd: hojeDe('cd'), eu: hojeDe('eu'), uk: hojeDe('uk') };
+    return { pendM, hojeM, pendBR: pendM.br, pendEU: pendM.eu, pendUK: pendM.uk, hojeBR: hojeM.br, hojeEU: hojeM.eu, hojeUK: hojeM.uk, adv: porCrm(CRM_ADV), cd: porCrm(CRM_CD), eu: porCrm(CRM_EU), uk: porCrm(CRM_UK), pendCD: pendM.cd, hojeCD: hojeM.cd, fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
   }, [fila, enviados, leads, crms, hist, kv.placar, hoje]);
 
   const meta = { valor: Number(kv.config?.meta?.valor) || 20000, ate: kv.config?.meta?.ate || '2026-12-11' };
@@ -128,7 +143,7 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 
   const abas: { id: Aba; nome: string; icon: any; badge?: number }[] = [
     { id: 'painel', nome: 'Painel', icon: LayoutDashboard },
-    { id: 'fila', nome: 'Fila', icon: Send, badge: n.pendBR.length + n.pendEU.length },
+    { id: 'fila', nome: 'Fila', icon: Send, badge: n.pendBR.length + n.pendCD.length + n.pendEU.length + n.pendUK.length },
     { id: 'roteiros', nome: 'Roteiros', icon: MessageSquareText },
     { id: 'placar', nome: 'Placar', icon: Trophy },
   ];
@@ -167,8 +182,8 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 
 // ================= Painel =================
 const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marcar, aviso, kvSet, irPara, onOpenCRM }) => {
-  const [mercado, setMercado] = useState<'br' | 'eu'>(n.pendEU.length && !n.pendBR.length ? 'eu' : n.pendBR.length ? 'br' : 'eu');
-  const lista: Item[] = ordenar(mercado === 'eu' ? n.pendEU : n.pendBR);
+  const [mercado, setMercado] = useState<Mercado>(MERCADOS.find(m => n.pendM[m].length) || 'br');
+  const lista: Item[] = ordenar(n.pendM[mercado]);
   const prox = lista[0];
   const plano = kv.plano?.[hoje];
   const checks = kv.checks || {};
@@ -180,9 +195,9 @@ const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marca
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Kpi icon={Send} titulo="Enviadas hoje" valor={`${n.hojeBR + n.hojeEU}`} sub={`Brasil ${n.hojeBR}/${LIMITE_DIA} · Portugal ${n.hojeEU}/${LIMITE_DIA}`}
-          alerta={n.hojeBR >= LIMITE_DIA || n.hojeEU >= LIMITE_DIA ? 'Limite do dia atingido em um país' : undefined} />
-        <Kpi icon={ListTodo} titulo="Na fila" valor={`${n.pendBR.length + n.pendEU.length}`} sub={`Brasil ${n.pendBR.length} · Portugal ${n.pendEU.length}`} />
+        <Kpi icon={Send} titulo="Enviadas hoje" valor={`${n.hojeBR + n.hojeCD + n.hojeEU + n.hojeUK}`} sub={`WhatsApp BR ${n.hojeBR + n.hojeCD}/${LIMITE_DIA} · Portugal ${n.hojeEU}/${LIMITE_DIA} · UK ${n.hojeUK}/${LIMITE_UK}`}
+          alerta={n.hojeBR + n.hojeCD >= LIMITE_DIA || n.hojeEU >= LIMITE_DIA || n.hojeUK >= LIMITE_UK ? 'Limite do dia atingido em um país' : undefined} />
+        <Kpi icon={ListTodo} titulo="Na fila" valor={`${n.pendBR.length + n.pendCD.length + n.pendEU.length + n.pendUK.length}`} sub={MERCADOS.map(m => `${NOME[m]} ${n.pendM[m].length}`).join(' · ')} />
         <Kpi icon={Clock} titulo="Follow-ups para hoje" valor={`${n.fu.hoje + n.fu.atrasado}`} sub={n.fu.atrasado ? `${n.fu.atrasado} atrasados` : 'nenhum atrasado'}
           alerta={n.fu.atrasado ? 'Tem follow-up atrasado' : undefined} acao={onOpenCRM ? { txt: 'Abrir no CRM', fn: onOpenCRM } : undefined} />
         <Kpi icon={Wallet} titulo="Caixa" valor={brl(n.caixaTotal)} sub={`meta ${brl(meta.valor)} até ${dm(meta.ate)}`} barra={pct} />
@@ -192,10 +207,10 @@ const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marca
         <section className={`${card} p-6 lg:col-span-3`}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <p className={label}>Próxima mensagem</p>
+              <p className={label}>{mercado === 'uk' ? 'Próximo e-mail' : 'Próxima mensagem'}</p>
               <h3 className="text-xl font-serif font-bold text-gray-900 mt-1">{prox ? prox.n : 'Fila zerada'}</h3>
             </div>
-            <Seg valor={mercado} set={setMercado} opcoes={[['br', `Brasil · ${n.pendBR.length}`], ['eu', `Portugal · ${n.pendEU.length}`]]} />
+            <Seg valor={mercado} set={setMercado} opcoes={MERCADOS.map(m => [m, `${NOME[m]} · ${n.pendM[m].length}`] as [string, string])} />
           </div>
           {prox ? <LeadCard o={prox} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
             <p className="text-sm text-gray-600">Nada pendente neste país. Peça ao Claude a próxima lista.</p>}
@@ -233,9 +248,11 @@ const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marca
         </section>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6">
         <Funil titulo="Advocacia (Brasil)" c={n.adv} />
-        <Funil titulo="Portugal" c={n.eu} />
+        <Funil titulo="Condomínio (Brasil)" c={n.cd} />
+        <Funil titulo="Portugal (brasileiros)" c={n.eu} />
+        <Funil titulo="Reino Unido (nativos)" c={n.uk} />
       </div>
 
       <section className={`${card} p-6`}>
@@ -249,7 +266,7 @@ const Painel: React.FC<any> = ({ n, fila, enviados, kv, hoje, meta, leads, marca
               <div key={l.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-gray-900 truncate">{l.name}</p>
-                  <p className="text-xs text-gray-500">{l.crm_id === CRM_EU ? 'Portugal' : 'Advocacia'} · {l.stage}</p>
+                  <p className="text-xs text-gray-500">{l.crm_id === CRM_EU ? 'Portugal' : l.crm_id === CRM_UK ? 'UK nativos' : l.crm_id === CRM_CD ? 'Condomínio' : 'Advocacia'} · {l.stage}</p>
                 </div>
                 <span className={`text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap ${l.dias >= 3 ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-600'}`}>
                   {l.dias === 0 ? 'hoje' : `há ${l.dias} ${l.dias === 1 ? 'dia' : 'dias'}`}
@@ -339,13 +356,20 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
         )}
       </div>
       {!enviado && !temMsg && <p className="mt-3 text-xs text-gray-600">Mensagem não guardada nesta fila. Pegue o texto na aba Roteiros.</p>}
-      {open && !enviado && temMsg && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{msg}</pre>}
+      {open && !enviado && temMsg && o.uk && (
+        <div className="mt-3 space-y-2">
+          <CampoCopia rotulo="Para" valor={o.em || ''} />
+          <CampoCopia rotulo="Assunto" valor={o.s || ''} />
+          <CampoCopia rotulo="Texto" valor={msg} longo />
+        </div>
+      )}
+      {open && !enviado && temMsg && !o.uk && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{msg}</pre>}
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        {!enviado && temMsg && (
+        {!enviado && temMsg && !o.uk && (
           <a href={`https://wa.me/${String(o.p).replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
             className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800">Abrir WhatsApp</a>
         )}
-        {!enviado && temMsg && (
+        {!enviado && temMsg && !o.uk && (
           <button onClick={() => { navigator.clipboard?.writeText(msg).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); }); }}
             className="px-3 py-2 rounded-xl border border-black/[0.08] text-sm font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
             {copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? 'Copiado' : 'Copiar'}
@@ -361,29 +385,49 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
   );
 };
 
+const CampoCopia: React.FC<{ rotulo: string; valor: string; longo?: boolean }> = ({ rotulo, valor, longo }) => {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="rounded-xl bg-[#fcfbf9] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className={label}>{rotulo}</span>
+        <button onClick={() => navigator.clipboard?.writeText(valor).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })}
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${ok ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}
+          aria-label={`Copiar ${rotulo.toLowerCase()}`}>
+          {ok ? <Check size={12} /> : <Copy size={12} />} {ok ? 'Copiado' : 'Copiar'}
+        </button>
+      </div>
+      {longo ? <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-gray-800">{valor}</pre>
+        : <p className="mt-1 text-sm font-semibold text-gray-900 break-all">{valor}</p>}
+    </div>
+  );
+};
+
 // ================= Fila =================
 const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n }) => {
-  const [modo, setModo] = useState<'br' | 'eu' | 'env'>(n.pendBR.length ? 'br' : 'eu');
+  const [modo, setModo] = useState<Mercado | 'env'>(MERCADOS.find(m => n.pendM[m].length) || 'br');
   const [busca, setBusca] = useState('');
   const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const q = norm(busca.trim());
   let itens: Item[] = modo === 'env'
     ? fila.filter((o: Item) => enviados[o.k]).sort((a: Item, b: Item) => String(enviados[b.k].at).localeCompare(String(enviados[a.k].at)))
-    : ordenar(modo === 'eu' ? n.pendEU : n.pendBR);
-  if (q) itens = itens.filter(o => norm(o.n + ' ' + o.m + ' ' + (o.g || '')).includes(q));
-  const hojeMercado = modo === 'eu' ? n.hojeEU : n.hojeBR;
+    : ordenar(n.pendM[modo]);
+  if (q) itens = itens.filter(o => norm(o.n + ' ' + o.m + ' ' + (o.g || '') + ' ' + (o.em || '')).includes(q));
+  const hojeMercado = modo === 'env' ? 0 : n.hojeM[modo];
+  const lim = modo === 'env' ? LIMITE_DIA : limite(modo);
   return (
     <div className="space-y-4">
       <div className={`${card} p-4 flex flex-wrap items-center gap-3 justify-between`}>
-        <Seg valor={modo} set={setModo} opcoes={[['br', `Brasil · ${n.pendBR.length}`], ['eu', `Portugal · ${n.pendEU.length}`], ['env', 'Enviados']]} />
+        <Seg valor={modo} set={setModo} opcoes={[...MERCADOS.map(m => [m, `${NOME[m]} · ${n.pendM[m].length}`] as [string, string]), ['env', 'Enviados']]} />
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome, cidade ou área" aria-label="Buscar na fila"
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-black/[0.08] text-sm bg-white" />
         </div>
-        {modo !== 'env' && <span className={`text-xs font-bold ${hojeMercado >= LIMITE_DIA ? 'text-amber-700' : 'text-gray-600'}`}>Hoje: {hojeMercado}/{LIMITE_DIA}</span>}
+        {modo !== 'env' && <span className={`text-xs font-bold ${hojeMercado >= lim ? 'text-amber-700' : 'text-gray-600'}`}>Hoje: {hojeMercado}/{lim}</span>}
       </div>
-      <p className="text-xs text-gray-600">WhatsApp 1:1, nunca em lista. Brasil a partir das 13h de Paris; Portugal a partir das 11h. O cumprimento muda sozinho pelo horário. "Enviado" move o lead para Mensagem Enviada no CRM.</p>
+      {modo === 'uk' ? <p className="text-xs text-gray-600">E-mail 1:1 para empresas locais do Reino Unido. Copie destinatário, assunto e texto e envie pelo Zoho (wesley@cangurudigitalgroup.com), um por vez, até {LIMITE_UK} por dia. "Enviado" move o lead para Mensagem Enviada no CRM Reino Unido.</p> :
+      <p className="text-xs text-gray-600">WhatsApp 1:1, nunca em lista. Brasil a partir das 13h de Paris; Portugal a partir das 11h. O cumprimento muda sozinho pelo horário. "Enviado" move o lead para Mensagem Enviada no CRM.</p>}
       <div className="grid gap-3">
         {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
           : <p className={`${card} p-8 text-center text-sm text-gray-600`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
