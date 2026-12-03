@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Send, MessageSquareText, Trophy, Copy, Check, Search, Undo2, ChevronDown,
-  Clock, Flame, Wallet, ListTodo, ArrowRight, RefreshCw,
+  Clock, Flame, Wallet, ListTodo, ArrowRight, RefreshCw, ExternalLink,
 } from 'lucide-react';
 import { supabase, useAuth } from '../../lib/supabase';
-import { computeFollowUp } from '../../lib/followups';
+import { computeFollowUp, FollowUpDue, renderFollowUpTemplate, followUpChannels } from '../../lib/followups';
 
 /**
- * Comercial > Comando Comercial (antes era um artifact do Claude).
+ * Comercial > Comando Comercial.
  * Dados: comercial_fila (mensagens prontas por lead), comercial_kv (enviados, tarefas, placar, roteiros, plano),
  * agency_leads e agency_lead_followups dos quadros de prospecção. Tudo com o login da Bolsa (RLS staff_all).
  */
@@ -42,7 +42,7 @@ const MERCADOS = Object.keys(FRENTES) as Mercado[];
 const mk = (o: Item): Mercado => o.mercado || (o.uk ? 'uk' : o.eu ? 'eu' : o.cd ? 'cd' : 'br');
 const crmHref = (id: string) => `?tab=prospeccao&crm=${id}`;
 type Kv = Record<string, any>;
-type Aba = 'painel' | 'fila' | 'roteiros' | 'placar';
+type Aba = 'painel' | 'fila' | 'followups' | 'roteiros' | 'placar';
 
 const parisDay = (d: Date | string = new Date()) => {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(d)); } catch { return String(d).slice(0, 10); }
@@ -58,8 +58,8 @@ const dm = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const ORD: Record<string, number> = { 'sem-tag': 0, 'sem-whatsapp': 1, pergunta: 2, 'nao-anuncia': 3 };
 const TAG: Record<string, string> = { 'sem-tag': 'anuncia · sem tag', 'sem-whatsapp': 'anuncia · sem WhatsApp', pergunta: 'anuncia', 'nao-anuncia': 'não anuncia', europa: 'Portugal' };
 
-const card = 'bg-white rounded-3xl border border-black/[0.04] shadow-[0_4px_20px_rgba(0,0,0,0.03)]';
-const label = 'text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500';
+const card = 'bg-white rounded-2xl border border-gray-200/80 shadow-sm';
+const label = 'text-[11px] uppercase tracking-wider font-semibold text-gray-500';
 
 export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) => {
   const { agencyId } = useAuth();
@@ -112,6 +112,26 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     });
     setAviso(a => ({ ...a, _: '' }));
     return true;
+  };
+
+  const registrarFollowUp = async (lead: any, due: FollowUpDue, outcome: 'feito' | 'pulado' = 'feito') => {
+    if (!agencyId) return;
+    const row = {
+      agency_id: agencyId,
+      crm_id: lead.crm_id,
+      lead_id: lead.id,
+      stage: due.stageName,
+      step: due.step,
+      outcome,
+      note: null,
+    };
+    const { data, error } = await supabase.from('agency_lead_followups').insert(row).select().single();
+    if (error) {
+      setAviso(a => ({ ...a, _: 'Não foi possível registrar o follow-up. Tente novamente.' }));
+      return;
+    }
+    if (data) setHist(prev => [...prev, data]);
+    setAviso(a => ({ ...a, _: outcome === 'feito' ? `Follow-up registrado para ${lead.name}.` : `Passo pulado para ${lead.name}.` }));
   };
 
   const enviados = kv.fila || {};
@@ -191,12 +211,14 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 
   const meta = { valor: Number(kv.config?.meta?.valor) || 20000, ate: kv.config?.meta?.ate || '2026-12-11' };
 
-  if (carregando) return <div className="p-10 text-center text-sm text-gray-500">Carregando o Comando…</div>;
+  if (carregando) return <div className="p-10 text-center text-sm text-gray-500">Carregando o Comando...</div>;
   if (erro) return <div className={`${card} p-10 text-center text-sm text-gray-600`}>{erro}</div>;
 
-  const abas: { id: Aba; nome: string; icon: any; badge?: number }[] = [
+  const fuPendentes = n.fu.hoje + n.fu.atrasado;
+  const abas: { id: Aba; nome: string; icon: any; badge?: number; alert?: boolean }[] = [
     { id: 'painel', nome: 'Painel', icon: LayoutDashboard },
     { id: 'fila', nome: 'Fila', icon: Send, badge: n.pendTotal },
+    { id: 'followups', nome: 'Follow-ups', icon: Clock, badge: fuPendentes, alert: n.fu.atrasado > 0 },
     { id: 'roteiros', nome: 'Roteiros', icon: MessageSquareText },
     { id: 'placar', nome: 'Placar', icon: Trophy },
   ];
@@ -205,28 +227,41 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-serif font-bold text-gray-900 tracking-tight">Comando Comercial</h2>
-          <p className="text-sm text-gray-600 mt-1">Prospecção do dia: quem abordar, o que responder e quanto entrou.</p>
+          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Comando Comercial</h2>
+          <p className="text-sm text-gray-500 mt-1">Prospecção do dia: quem abordar, o que responder e quanto entrou.</p>
         </div>
-        <button onClick={() => { setCarregando(true); carregar(); }} className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900">
-          <RefreshCw size={16} /> Atualizar
+        <button onClick={() => { setCarregando(true); carregar(); }}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+          <RefreshCw size={14} /> Atualizar
         </button>
       </div>
 
-      <nav className="flex gap-1 bg-white rounded-2xl border border-black/[0.05] p-1 w-fit max-w-full overflow-x-auto" aria-label="Seções do Comando">
+      <nav className="flex gap-1 bg-white rounded-2xl border border-gray-200/80 shadow-sm p-1 w-fit max-w-full overflow-x-auto" aria-label="Seções do Comando">
         {abas.map(a => (
           <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap ${aba === a.id ? 'bg-[#0f1115] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>
-            <a.icon size={16} /> {a.nome}
-            {!!a.badge && <span className={`text-[11px] px-1.5 rounded-full ${aba === a.id ? 'bg-white/20' : 'bg-gray-100'}`}>{a.badge}</span>}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${aba === a.id ? 'bg-[#0f1115] text-white' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`}>
+            <a.icon size={15} /> {a.nome}
+            {!!a.badge && (
+              <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums leading-none ${
+                aba === a.id
+                  ? 'bg-white/20 text-white'
+                  : a.alert
+                    ? 'bg-rose-50 text-rose-700'
+                    : 'bg-gray-100 text-gray-700'
+              }`}>
+                {a.badge}
+              </span>
+            )}
           </button>
         ))}
       </nav>
-      {aviso._ && <p role="status" className="text-sm text-[#20364d]">{aviso._}</p>}
+
+      {aviso._ && <p role="status" className="text-xs font-medium text-[#20364d] bg-gray-50 border border-gray-200/80 rounded-xl px-3.5 py-2 w-fit">{aviso._}</p>}
 
       {aba === 'painel' && <Painel n={n} fila={fila} enviados={enviados} kv={kv} hoje={hoje} meta={meta} leads={leads}
-        marcar={marcar} aviso={aviso} kvSet={kvSet} abrirFila={abrirFila} onOpenCRM={onOpenCRM} />}
+        marcar={marcar} aviso={aviso} kvSet={kvSet} abrirFila={abrirFila} abrirFollowUps={() => setAba('followups')} onOpenCRM={onOpenCRM} />}
       {aba === 'fila' && <Fila fila={fila} enviados={enviados} marcar={marcar} aviso={aviso} n={n} modo={modoFila} setModo={setModoFila} />}
+      {aba === 'followups' && <FollowUpsTab leads={leads} crms={crms} hist={hist} onRecord={registrarFollowUp} onOpenCRM={onOpenCRM} />}
       {aba === 'roteiros' && <Roteiros kv={kv} />}
       {aba === 'placar' && <Placar kv={kv} kvSet={kvSet} hoje={hoje} meta={meta} n={n} enviados={enviados} hist={hist} />}
     </div>
@@ -234,7 +269,7 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 };
 
 // ================= Painel =================
-const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet, abrirFila, onOpenCRM }) => {
+const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet, abrirFila, abrirFollowUps, onOpenCRM }) => {
   const [mercado, setMercado] = useState<Mercado>('br');
   const lista: Item[] = ordenar(n.pendM[mercado]);
   const prox = lista[0];
@@ -252,64 +287,22 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
           alerta={n.hojeBR + n.hojeCD >= LIMITE_WHATSAPP_BR || n.hojeUK >= LIMITE_UK ? 'Limite diário atingido em um canal' : undefined} />
         <Kpi icon={ListTodo} titulo="Na fila" valor={`${n.pendTotal}`} sub={MERCADOS.map(m => `${FRENTES[m].nome} ${n.pendM[m].length}`).join(' · ')} />
         <Kpi icon={Clock} titulo="Follow-ups para hoje" valor={`${n.fu.hoje + n.fu.atrasado}`} sub={n.fu.atrasado ? `${n.fu.atrasado} atrasados` : 'nenhum atrasado'}
-          alerta={n.fu.atrasado ? 'Tem follow-up atrasado' : undefined} acao={onOpenCRM ? { txt: 'Abrir no CRM', fn: onOpenCRM } : undefined} />
+          alerta={n.fu.atrasado ? 'Tem follow-up atrasado' : undefined} acao={{ txt: 'Ver follow-ups', fn: abrirFollowUps }} />
         <Kpi icon={Wallet} titulo="Caixa" valor={brl(n.caixaTotal)} sub={`meta ${brl(meta.valor)} até ${dm(meta.ate)}`} barra={pct} />
       </div>
 
-      <section aria-labelledby="frentes-title">
-        <h3 id="frentes-title" className="mb-3 text-xl font-serif font-bold text-gray-900">Frentes de prospecção</h3>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {MERCADOS.map(mercado => {
-            const frente = FRENTES[mercado];
-            const pendentes = mercado === 'br' || mercado === 'br_email' ? n.pendM[mercado].length : n.porCrm(frente.crm)['A Contatar'] || 0;
-            return (
-              <article key={mercado} className={`${card} flex flex-col gap-3 p-4`}>
-                <div>
-                  <h4 className="font-bold text-gray-900">{frente.nome}</h4>
-                  <p className="mt-1 text-sm text-gray-600">{frente.canal}</p>
-                </div>
-                <p className="text-sm font-semibold text-[#20364d]">{pendentes} a contatar</p>
-                <div className="mt-auto flex flex-wrap items-center gap-3">
-                  <button onClick={() => abrirFila(mercado)} className="rounded-xl bg-[#20364d] px-3 py-2 text-sm font-bold text-white">
-                      {mercado === 'eu' ? 'Ver fila de direct' : `Abrir fila (${n.pendM[mercado].length})`}
-                  </button>
-                  <a href={crmHref(frente.crm)} className="text-sm font-bold text-[#20364d] hover:underline">Abrir CRM</a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
       <div className="grid lg:grid-cols-5 gap-6">
-        <section className={`${card} p-6 lg:col-span-3`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <p className={label}>{FRENTES[mercado].email ? 'Próximo e-mail' : 'Próxima mensagem'}</p>
-              <h3 className="text-xl font-serif font-bold text-gray-900 mt-1">{prox ? prox.n : 'Fila zerada'}</h3>
-            </div>
-            <Seg valor={mercado} set={setMercado} opcoes={MERCADOS.map(m => [m, `${FRENTES[m].nome} · ${n.pendM[m].length}`] as [string, string])} />
-          </div>
-          {prox ? <LeadCard key={prox.k} o={prox} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
-            <p className="text-sm text-gray-600">Nenhuma mensagem pendente nesta frente.</p>}
-          {lista.length > 1 && (
-            <button onClick={() => abrirFila(mercado)} className="mt-4 flex items-center gap-1 text-sm font-bold text-[#20364d] hover:underline">
-              Ver as outras {lista.length - 1} na fila <ArrowRight size={14} />
-            </button>
-          )}
-        </section>
-
         <section className={`${card} p-6 lg:col-span-2`}>
           <p className={label}>Tarefas de hoje</p>
           {plano ? (
             <>
-              <h3 className="text-lg font-serif font-bold text-gray-900 mt-1 mb-3">{plano.t}</h3>
+              <h3 className="text-base font-bold text-gray-900 mt-1 mb-3">{plano.t}</h3>
               <ul className="space-y-2">
                 {(plano.items || []).map((it: any[]) => {
                   const feito = !!checks[it[0]];
                   return (
                     <li key={it[0]}>
-                      <label className={`flex gap-3 items-start p-3 rounded-2xl cursor-pointer ${feito ? 'bg-emerald-50' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                      <label className={`flex gap-3 items-start p-3 rounded-2xl cursor-pointer transition-colors ${feito ? 'bg-emerald-50' : 'bg-gray-50 hover:bg-gray-100'}`}>
                         <input type="checkbox" checked={feito} className="mt-1 w-4 h-4 accent-emerald-700"
                           onChange={() => kvSet('checks', it[0], feito ? null : { done: true, at: new Date().toISOString() })} />
                         <span className="min-w-0">
@@ -322,9 +315,51 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
                 })}
               </ul>
             </>
-          ) : <p className="text-sm text-gray-600 mt-2">Sem plano para hoje. Foque na fila e nos follow-ups.</p>}
+          ) : <p className="text-sm text-gray-500 mt-2">Sem plano para hoje. Foque na fila e nos follow-ups.</p>}
+        </section>
+
+        <section className={`${card} p-6 lg:col-span-3`}>
+          <div className="flex flex-col gap-3 mb-4">
+            <div>
+              <p className={label}>{FRENTES[mercado].email ? 'Próximo e-mail' : 'Próxima mensagem'}</p>
+              <h3 className="text-lg font-bold text-gray-900 mt-1">{prox ? prox.n : 'Fila zerada'}</h3>
+            </div>
+            <Seg valor={mercado} set={setMercado} opcoes={MERCADOS.map(m => [m, `${FRENTES[m].nome} · ${n.pendM[m].length}`] as [string, string])} />
+          </div>
+          {prox ? <LeadCard key={prox.k} o={prox} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
+            <p className="text-sm text-gray-500">Nenhuma mensagem pendente nesta frente.</p>}
+          {lista.length > 1 && (
+            <button onClick={() => abrirFila(mercado)} className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#20364d] hover:underline">
+              Ver as outras {lista.length - 1} na fila <ArrowRight size={14} />
+            </button>
+          )}
         </section>
       </div>
+
+      <section aria-labelledby="frentes-title">
+        <h3 id="frentes-title" className="mb-3 text-lg font-bold text-gray-900 tracking-tight">Frentes de prospecção</h3>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {MERCADOS.map(m => {
+            const frente = FRENTES[m];
+            const pendentes = m === 'br' || m === 'br_email' ? n.pendM[m].length : n.porCrm(frente.crm)['A Contatar'] || 0;
+            return (
+              <article key={m} className={`${card} flex flex-col gap-3 p-4`}>
+                <div>
+                  <h4 className="font-bold text-gray-900">{frente.nome}</h4>
+                  <p className="mt-1 text-sm text-gray-500">{frente.canal}</p>
+                </div>
+                <p className="text-sm font-semibold text-[#20364d] tabular-nums">{pendentes} a contatar</p>
+                <div className="mt-auto flex flex-wrap items-center gap-3">
+                  <button onClick={() => abrirFila(m)} className="rounded-xl bg-[#20364d] hover:bg-[#13284D] px-3.5 py-2 text-xs font-semibold text-white transition-colors">
+                    {m === 'eu' ? 'Ver fila de direct' : `Abrir fila (${n.pendM[m].length})`}
+                  </button>
+                  <a href={crmHref(frente.crm)} className="text-xs font-semibold text-[#20364d] hover:underline">Abrir CRM</a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="grid md:grid-cols-2 gap-6">
         <Funil titulo="Advocacia (Brasil)" c={n.adv} />
@@ -335,8 +370,11 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
 
       <section className={`${card} p-6`}>
         <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2"><Flame size={18} className="text-orange-600" /><p className={label}>Em conversa agora ({emConversa.length})</p></div>
-          {onOpenCRM && <button onClick={onOpenCRM} className="text-sm font-bold text-[#20364d] hover:underline">Abrir CRM</button>}
+          <div className="flex items-center gap-2"><Flame size={17} className="text-orange-600" /><p className={label}>Em conversa agora ({emConversa.length})</p></div>
+          <div className="flex items-center gap-4">
+            <button onClick={abrirFollowUps} className="text-xs font-semibold text-[#20364d] hover:underline">Ver no menu Follow-ups</button>
+            {onOpenCRM && <button onClick={onOpenCRM} className="text-xs font-semibold text-gray-600 hover:text-gray-900 hover:underline">Abrir CRM</button>}
+          </div>
         </div>
         {emConversa.length ? (
           <div className="divide-y divide-gray-100">
@@ -346,13 +384,13 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
                   <p className="text-sm font-semibold text-gray-900 truncate">{l.name}</p>
                   <p className="text-xs text-gray-500">{l.crm_id === CRM_ADV ? 'Advocacia' : Object.values(FRENTES).find(frente => frente.crm === l.crm_id)?.nome} · {l.stage}</p>
                 </div>
-                <span className={`text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap ${l.dias >= 3 ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-600'}`}>
+                <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${l.dias >= 3 ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
                   {l.dias === 0 ? 'hoje' : `há ${l.dias} ${l.dias === 1 ? 'dia' : 'dias'}`}
                 </span>
               </div>
             ))}
           </div>
-        ) : <p className="text-sm text-gray-600">Ninguém em conversa agora.</p>}
+        ) : <p className="text-sm text-gray-500">Ninguém em conversa agora.</p>}
       </section>
     </div>
   );
@@ -360,13 +398,13 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
 
 const Kpi: React.FC<{ icon: any; titulo: string; valor: string; sub: string; alerta?: string; barra?: number; acao?: { txt: string; fn: () => void } }> =
   ({ icon: Icon, titulo, valor, sub, alerta, barra, acao }) => (
-    <div className={`${card} p-5`}>
-      <div className="flex items-center gap-2 text-gray-500"><Icon size={16} /><span className={label}>{titulo}</span></div>
-      <p className="text-3xl font-extrabold tracking-tight text-gray-900 mt-3 tabular-nums">{valor}</p>
-      <p className="text-xs text-gray-600 mt-1">{sub}</p>
-      {barra != null && <div className="h-1.5 rounded-full bg-gray-100 mt-3 overflow-hidden"><div className="h-full bg-[#20364d]" style={{ width: `${barra}%` }} /></div>}
+    <div className={`${card} p-4`}>
+      <div className="flex items-center gap-2 text-gray-500"><Icon size={15} /><span className={label}>{titulo}</span></div>
+      <p className="text-2xl font-bold tracking-tight text-gray-900 mt-2 tabular-nums">{valor}</p>
+      <p className="text-xs text-gray-500 mt-1 leading-relaxed">{sub}</p>
+      {barra != null && <div className="h-1.5 rounded-full bg-gray-100 mt-2.5 overflow-hidden"><div className="h-full bg-[#20364d] rounded-full" style={{ width: `${barra}%` }} /></div>}
       {alerta && <p className="text-xs font-semibold text-amber-700 mt-2">{alerta}</p>}
-      {acao && <button onClick={acao.fn} className="text-xs font-bold text-[#20364d] hover:underline mt-2">{acao.txt}</button>}
+      {acao && <button onClick={acao.fn} className="text-xs font-semibold text-[#20364d] hover:underline mt-2">{acao.txt}</button>}
     </div>
   );
 
@@ -386,12 +424,12 @@ const Funil: React.FC<{ titulo: string; c: Record<string, number> }> = ({ titulo
   return (
     <section className={`${card} p-6`}>
       <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h3 className="text-lg font-serif font-bold text-gray-900">{titulo}</h3>
-        <span className="text-xs text-gray-600">{total} leads · resposta {abord ? Math.round(conv * 100 / abord) : 0}%</span>
+        <h3 className="text-base font-bold text-gray-900">{titulo}</h3>
+        <span className="text-xs text-gray-500 tabular-nums">{total} leads · resposta {abord ? Math.round(conv * 100 / abord) : 0}%</span>
       </div>
       <div className="space-y-2.5">
         {linhas.map(([nome, v]) => (
-          <div key={nome} className="grid grid-cols-[130px_1fr_40px] items-center gap-3 text-sm">
+          <div key={nome} className="grid grid-cols-[135px_1fr_40px] items-center gap-3 text-sm">
             <span className="text-gray-600">{nome}</span>
             <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-[#20364d]" style={{ width: `${v * 100 / max}%` }} /></div>
             <span className="font-bold text-gray-900 text-right tabular-nums">{v}</span>
@@ -403,10 +441,10 @@ const Funil: React.FC<{ titulo: string; c: Record<string, number> }> = ({ titulo
 };
 
 const Seg: React.FC<{ valor: string; set: (v: any) => void; opcoes: [string, string][] }> = ({ valor, set, opcoes }) => (
-  <div className="flex flex-wrap gap-1 bg-gray-50 rounded-xl p-1" role="group">
+  <div className="flex flex-wrap gap-1 bg-gray-50 rounded-xl p-1 border border-gray-100" role="group">
     {opcoes.map(([v, t]) => (
       <button key={v} onClick={() => set(v)} aria-pressed={valor === v}
-        className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${valor === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600'}`}>{t}</button>
+        className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${valor === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-900'}`}>{t}</button>
     ))}
   </div>
 );
@@ -422,20 +460,20 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
   const telefone = String(o.p || '').replace(/\D/g, '');
   const msg = temMsg ? mensagem(o) : '';
   return (
-    <div className={`rounded-2xl border p-4 ${enviado ? 'bg-emerald-50/60 border-transparent' : 'bg-white border-black/[0.06]'}`}>
+    <div className={`rounded-2xl border p-4 ${enviado ? 'bg-emerald-50/60 border-emerald-100' : 'bg-white border-gray-200/80'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {!aberto && <p className="font-bold text-gray-900">{o.n}</p>}
-          <p className="text-xs text-gray-600 mt-0.5">{o.m}{o.t && TAG[o.t] ? ` · ${TAG[o.t]}` : ''}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{o.m}{o.t && TAG[o.t] ? ` · ${TAG[o.t]}` : ''}</p>
           {o.g && <p className="text-xs text-gray-500 mt-0.5">Gancho: {o.g}</p>}
         </div>
         {!aberto && !enviado && temMsg && (
-          <button onClick={() => setOpen(!open)} aria-expanded={open} className="p-1 text-gray-500 hover:text-gray-900" aria-label="Ver mensagem">
+          <button onClick={() => setOpen(!open)} aria-expanded={open} className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900" aria-label="Ver mensagem">
             <ChevronDown size={18} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
           </button>
         )}
       </div>
-      {!enviado && !temMsg && <p className="mt-3 text-xs text-gray-600">Mensagem não guardada nesta fila. Pegue o texto na aba Roteiros.</p>}
+      {!enviado && !temMsg && <p className="mt-3 text-xs text-gray-500">Mensagem não guardada nesta fila. Pegue o texto na aba Roteiros.</p>}
       {open && !enviado && temMsg && email && (
         <div className="mt-3 space-y-2">
           <CampoCopia rotulo="Para" valor={o.em || ''} />
@@ -443,24 +481,24 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
           <CampoCopia rotulo="Texto" valor={msg} longo />
         </div>
       )}
-      {open && !enviado && temMsg && !email && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{msg}</pre>}
-      {!enviado && (o.eu || (o.cd && !telefone)) && <p className="mt-3 text-sm text-gray-600">Confira o Instagram ou e-mail no CRM e copie o texto para enviar.</p>}
+      {open && !enviado && temMsg && !email && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-gray-50 border border-gray-100 rounded-xl p-3">{msg}</pre>}
+      {!enviado && (o.eu || (o.cd && !telefone)) && <p className="mt-3 text-sm text-gray-500">Confira o Instagram ou e-mail no CRM e copie o texto para enviar.</p>}
       <div className="flex flex-wrap items-center gap-2 mt-3">
         {!enviado && temMsg && !email && !o.eu && telefone && (
           <a href={`https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800">Abrir WhatsApp</a>
+            className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">Abrir WhatsApp</a>
         )}
         {!enviado && temMsg && !email && (
           <button onClick={() => { navigator.clipboard?.writeText(msg).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); }); }}
-            className="px-3 py-2 rounded-xl border border-black/[0.08] text-sm font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+            className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1.5">
             {copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? 'Copiado' : 'Copiar'}
           </button>
         )}
         <button disabled={ocupado} onClick={async () => { setOcupado(true); try { await marcar(o); } finally { setOcupado(false); } }}
-          className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 disabled:opacity-50 ${enviado ? 'border border-black/[0.08] text-gray-700 hover:bg-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
+          className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 ${enviado ? 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
           {enviado ? <><Undo2 size={14} /> Desfazer</> : <><Check size={14} /> Enviado</>}
         </button>
-        {aviso && <span className="text-xs text-gray-600">{aviso}</span>}
+        {aviso && <span className="text-xs text-gray-500">{aviso}</span>}
       </div>
     </div>
   );
@@ -469,11 +507,11 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
 const CampoCopia: React.FC<{ rotulo: string; valor: string; longo?: boolean }> = ({ rotulo, valor, longo }) => {
   const [ok, setOk] = useState(false);
   return (
-    <div className="rounded-xl bg-[#fcfbf9] p-3">
+    <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className={label}>{rotulo}</span>
         <button onClick={() => navigator.clipboard?.writeText(valor).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${ok ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors ${ok ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}
           aria-label={`Copiar ${rotulo.toLowerCase()}`}>
           {ok ? <Check size={12} /> : <Copy size={12} />} {ok ? 'Copiado' : 'Copiar'}
         </button>
@@ -496,26 +534,339 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
   const hojeBR = n.hojeBR + n.hojeCD;
   const limite = modo === 'uk' ? LIMITE_UK : LIMITE_WHATSAPP_BR;
   const registrados = modo === 'uk' ? n.hojeUK : hojeBR;
+  const enviadosCount = Object.keys(enviados).length;
   return (
     <div className="space-y-4">
-      <div className={`${card} p-4 flex flex-wrap items-center gap-3 justify-between`}>
-        <Seg valor={modo} set={setModo} opcoes={[...MERCADOS.map(m => [m, `${FRENTES[m].nome} · ${n.pendM[m].length}`] as [string, string]), ['env', 'Enviados']]} />
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome, cidade ou área" aria-label="Buscar na fila"
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-black/[0.08] text-sm bg-white" />
+      <div className={`${card} p-4 space-y-3`}>
+        <div className="flex flex-wrap items-center gap-1.5 bg-gray-50/80 rounded-xl p-1.5 border border-gray-100" role="group" aria-label="Frentes da fila">
+          {MERCADOS.map(m => {
+            const ativo = modo === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setModo(m)}
+                aria-pressed={ativo}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                  ativo
+                    ? 'bg-[#0f1115] text-white shadow-sm'
+                    : 'text-gray-600 hover:bg-white hover:text-gray-900'
+                }`}
+              >
+                <span>{FRENTES[m].nome}</span>
+                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums leading-none ${
+                  ativo ? 'bg-white/20 text-white' : 'bg-gray-200/70 text-gray-700'
+                }`}>
+                  {n.pendM[m].length}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setModo('env')}
+            aria-pressed={modo === 'env'}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              modo === 'env'
+                ? 'bg-[#0f1115] text-white shadow-sm'
+                : 'text-gray-600 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            <span>Enviados</span>
+            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums leading-none ${
+              modo === 'env' ? 'bg-white/20 text-white' : 'bg-gray-200/70 text-gray-700'
+            }`}>
+              {enviadosCount}
+            </span>
+          </button>
         </div>
-        {(modo === 'uk' || modo === 'br' || modo === 'cd') && <span className={`text-xs font-bold ${registrados >= limite ? 'text-amber-700' : 'text-gray-600'}`}>Hoje: {registrados}/{limite}</span>}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar nome, cidade ou área" aria-label="Buscar na fila"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black/5" />
+          </div>
+          <div className="flex items-center gap-3">
+            {(modo === 'uk' || modo === 'br' || modo === 'cd') && (
+              <span className={`text-xs font-bold tabular-nums whitespace-nowrap ${registrados >= limite ? 'text-amber-700' : 'text-gray-600'}`}>
+                Hoje: {registrados}/{limite}
+              </span>
+            )}
+            {modo !== 'env' && (
+              <a href={crmHref(FRENTES[modo].crm)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+                Abrir CRM <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
       {modo !== 'env' && FRENTES[modo].email ?
-        <p className="text-sm text-gray-600">{FRENTES[modo].canal}. Copie destinatário, assunto e texto. Registre em “Enviado” depois de mandar.</p>
-        : modo === 'eu' ? <p className="text-sm text-gray-600">Os textos abaixo são da fila de direct. Os lotes de e-mail saem pelo contato@cangurudigital.com.br após aprovação.</p>
-        : modo !== 'env' ? <p className="text-sm text-gray-600">Envie manualmente e clique em “Enviado” para atualizar o CRM.</p> : null}
+        <p className="text-sm text-gray-500">{FRENTES[modo].canal}. Copie destinatário, assunto e texto. Registre em “Enviado” depois de mandar.</p>
+        : modo === 'eu' ? <p className="text-sm text-gray-500">Os textos abaixo são da fila de direct. Os lotes de e-mail saem pelo contato@cangurudigital.com.br após aprovação.</p>
+        : modo !== 'env' ? <p className="text-sm text-gray-500">Envie manualmente e clique em “Enviado” para atualizar o CRM.</p> : null}
       <div className="grid gap-3">
         {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
-          : <p className={`${card} p-8 text-center text-sm text-gray-600`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
+          : <p className={`${card} p-8 text-center text-sm text-gray-500`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
         {itens.length > 80 && <p className="text-xs text-gray-500 text-center">Mostrando 80 de {itens.length}. Use a busca para achar outro.</p>}
       </div>
+    </div>
+  );
+};
+
+// ================= Follow-ups =================
+const FollowUpsTab: React.FC<{
+  leads: any[];
+  crms: any[];
+  hist: any[];
+  onRecord: (lead: any, due: FollowUpDue, outcome: 'feito' | 'pulado') => Promise<void>;
+  onOpenCRM?: () => void;
+}> = ({ leads, crms, hist, onRecord, onOpenCRM }) => {
+  const [visao, setVisao] = useState<'pendentes' | 'conversa' | 'proximos'>('pendentes');
+  const [crmFiltro, setCrmFiltro] = useState<string>('todos');
+  const [busca, setBusca] = useState('');
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const crmNameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    crms.forEach(c => map.set(c.id, c.name));
+    Object.values(FRENTES).forEach(f => {
+      if (!map.has(f.crm)) map.set(f.crm, f.nome);
+    });
+    return (crmId: string) => map.get(crmId) || 'CRM';
+  }, [crms]);
+
+  const { pendentes, proximos, emConversa, lateCount, todayCount } = useMemo(() => {
+    const today = new Date();
+    const weekAhead = new Date();
+    weekAhead.setDate(weekAhead.getDate() + 7);
+    const crmById = new Map(crms.map(c => [c.id, c]));
+
+    const dueList: { lead: any; due: FollowUpDue }[] = [];
+    const nextList: { lead: any; due: FollowUpDue }[] = [];
+
+    leads.forEach(lead => {
+      const crm = crmById.get(lead.crm_id);
+      if (!crm) return;
+      const due = computeFollowUp(lead, crm.kanban_stages || [], hist, today);
+      if (!due) return;
+      if (due.status === 'atrasado' || due.status === 'hoje') {
+        dueList.push({ lead, due });
+      } else if (due.status === 'proximo' && due.dueAt <= weekAhead) {
+        nextList.push({ lead, due });
+      }
+    });
+
+    dueList.sort((a, b) => b.due.daysLate - a.due.daysLate || a.lead.name.localeCompare(b.lead.name));
+    nextList.sort((a, b) => a.due.dueAt.getTime() - b.due.dueAt.getTime());
+
+    const conversaList = leads
+      .filter(l => CONVERSA.includes(l.stage))
+      .map(l => ({
+        lead: l,
+        dias: Math.floor((Date.now() - new Date(l.stage_entered_at || l.created_at).getTime()) / 864e5),
+      }))
+      .sort((a, b) => b.dias - a.dias);
+
+    return {
+      pendentes: dueList,
+      proximos: nextList,
+      emConversa: conversaList,
+      lateCount: dueList.filter(x => x.due.status === 'atrasado').length,
+      todayCount: dueList.filter(x => x.due.status === 'hoje').length,
+    };
+  }, [leads, crms, hist]);
+
+  const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const q = norm(busca.trim());
+  const matchLead = (lead: any) => (crmFiltro === 'todos' || lead.crm_id === crmFiltro)
+    && (!q || norm(`${lead.name} ${lead.stage} ${crmNameOf(lead.crm_id)}`).includes(q));
+
+  const visibleDue = (visao === 'pendentes' ? pendentes : proximos).filter(x => matchLead(x.lead));
+  const visibleConversa = emConversa.filter(x => matchLead(x.lead));
+
+  const fmtDay = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard?.writeText(text); setCopied(key); setTimeout(() => setCopied(null), 1500); } catch { /* ignore */ }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Kpi icon={Clock} titulo="Atrasados" valor={`${lateCount}`} sub={lateCount > 0 ? 'pedem retorno imediato' : 'tudo em dia'} alerta={lateCount > 0 ? 'Prioridade máxima hoje' : undefined} />
+        <Kpi icon={Send} titulo="Para hoje" valor={`${todayCount}`} sub="programados para hoje" />
+        <Kpi icon={Flame} titulo="Em conversa" valor={`${emConversa.length}`} sub="negociações e retornos ativos" />
+        <Kpi icon={ListTodo} titulo="Próximos 7 dias" valor={`${proximos.length}`} sub="follow-ups na agenda" />
+      </div>
+
+      <div className={`${card} p-4 flex flex-wrap items-center justify-between gap-3`}>
+        <Seg
+          valor={visao}
+          set={setVisao}
+          opcoes={[
+            ['pendentes', `Hoje e atrasados · ${pendentes.length}`],
+            ['conversa', `Em conversa · ${emConversa.length}`],
+            ['proximos', `Próximos 7 dias · ${proximos.length}`],
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
+          <select
+            value={crmFiltro}
+            onChange={e => setCrmFiltro(e.target.value)}
+            aria-label="Filtrar por CRM"
+            className="bolsa-select sm:max-w-[240px]"
+          >
+            <option value="todos">Todos os CRMs ({crms.length})</option>
+            {crms.map(c => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              placeholder="Buscar lead ou etapa"
+              aria-label="Buscar em follow-ups"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black/5"
+            />
+          </div>
+        </div>
+      </div>
+
+      {visao === 'conversa' ? (
+        visibleConversa.length === 0 ? (
+          <div className={`${card} p-8 text-center text-sm text-gray-500`}>Nenhum lead em conversa encontrado para este filtro.</div>
+        ) : (
+          <div className={`${card} divide-y divide-gray-100`}>
+            {visibleConversa.map(({ lead, dias }) => {
+              const channels = followUpChannels(lead, '');
+              return (
+                <div key={lead.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-gray-50/40 transition-colors">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-sm text-gray-900 truncate">{lead.name}</p>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{crmNameOf(lead.crm_id)}</span>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">{lead.stage}</span>
+                    </div>
+                    {lead.form_data?.retomar_nota && (
+                      <p className="text-xs text-gray-500 mt-1">{String(lead.form_data.retomar_nota)}</p>
+                    )}
+                  </div>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${dias >= 3 ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
+                    {dias === 0 ? 'entrou hoje' : `há ${dias} ${dias === 1 ? 'dia' : 'dias'}`}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {channels.slice(0, 1).map(ch => (
+                      <a key={ch.key} href={ch.href} target="_blank" rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">
+                        {ch.label}
+                      </a>
+                    ))}
+                    <a href={crmHref(lead.crm_id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                      Abrir CRM <ExternalLink size={12} />
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : visibleDue.length === 0 ? (
+        <div className={`${card} p-8 text-center text-sm text-gray-500`}>
+          {visao === 'pendentes' ? 'Nenhum follow-up atrasado ou para hoje.' : 'Nenhum follow-up programado para os próximos 7 dias.'}
+          {onOpenCRM && (
+            <button onClick={onOpenCRM} className="block mx-auto mt-3 text-xs font-semibold text-[#20364d] hover:underline">
+              Abrir quadros do CRM
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {visibleDue.map(({ lead, due }) => {
+            const key = `${lead.id}:${due.stageName}:${due.step}`;
+            const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
+            const channels = followUpChannels(lead, text);
+            return (
+              <div key={key} className={`${card} p-4 flex flex-col gap-3`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-sm text-gray-900">{lead.name}</p>
+                      {due.status === 'atrasado' ? (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Atrasado {due.daysLate}d</span>
+                      ) : due.status === 'hoje' ? (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">Hoje</span>
+                      ) : (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{fmtDay(due.dueAt)}</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {crmNameOf(lead.crm_id)} · {due.stageName} · {due.isEnd ? 'Sem resposta após follow-ups' : due.isReturn ? `Retomar em ${fmtDay(due.dueAt)}` : `${due.label} (${due.step + 1}/${due.total})`}
+                    </p>
+                  </div>
+                  <a href={crmHref(lead.crm_id)} className="text-xs font-semibold text-[#20364d] hover:underline shrink-0">Abrir CRM</a>
+                </div>
+
+                {due.isReturn && lead.form_data?.retomar_nota && (
+                  <p className="text-xs text-gray-700 bg-sky-50 border border-sky-100 rounded-xl px-3 py-2">{String(lead.form_data.retomar_nota)}</p>
+                )}
+
+                {!due.isEnd && text && (
+                  <textarea
+                    value={text}
+                    onChange={e => setEdits(prev => ({ ...prev, [key]: e.target.value }))}
+                    rows={Math.min(5, Math.max(2, Math.ceil(text.length / 68)))}
+                    className="w-full text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black/5"
+                  />
+                )}
+
+                <div className="mt-auto flex flex-wrap items-center gap-2">
+                  {channels.map(ch => (
+                    <a
+                      key={ch.key}
+                      href={ch.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => { if (ch.key !== 'whatsapp' && ch.key !== 'email' && text) copy(key, text); }}
+                      className={ch.preferred
+                        ? 'px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors'
+                        : 'px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors'}
+                    >
+                      {ch.label}
+                    </a>
+                  ))}
+                  {text && (
+                    <button onClick={() => copy(key, text)} className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+                      {copied === key ? <Check size={13} /> : <Copy size={13} />} {copied === key ? 'Copiado' : 'Copiar'}
+                    </button>
+                  )}
+                  {visao === 'pendentes' && (
+                    <>
+                      <button
+                        disabled={busy === key}
+                        onClick={async () => { setBusy(key); try { await onRecord(lead, due, 'feito'); } finally { setBusy(null); } }}
+                        className="px-3.5 py-2 rounded-xl bg-[#0f1115] text-white text-xs font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50"
+                      >
+                        Feito
+                      </button>
+                      <button
+                        disabled={busy === key}
+                        onClick={async () => { setBusy(key); try { await onRecord(lead, due, 'pulado'); } finally { setBusy(null); } }}
+                        className="px-2.5 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+                      >
+                        Pular
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
@@ -534,43 +885,48 @@ const Roteiros: React.FC<{ kv: Record<string, Kv> }> = ({ kv }) => {
   lista.forEach(r => { const g = grupos.find(x => x[0] === r.grupo); if (g) g[1].push(r); else grupos.push([r.grupo, [r]]); });
   return (
     <div className="space-y-4">
-      <div className={`${card} p-4 flex flex-wrap items-center gap-3`}>
+      <div className={`${card} p-4 flex flex-wrap items-center justify-between gap-3`}>
         <Seg valor={filtro} set={setFiltro} opcoes={[['todos', 'Todos'], ['advocacia', 'Advocacia'], ['portugal', 'Portugal'], ['caixa', 'Fechar venda']]} />
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[200px] max-w-md">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={busca} onChange={e => setBusca(e.target.value)} placeholder='O que a pessoa disse? Ex.: "temos agência", robô, preço' aria-label="Buscar roteiro"
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-black/[0.08] text-sm bg-white" />
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black/5" />
         </div>
       </div>
-      {!grupos.length && <p className={`${card} p-8 text-center text-sm text-gray-600`}>Nenhum roteiro encontrado.</p>}
+      {!grupos.length && <p className={`${card} p-8 text-center text-sm text-gray-500`}>Nenhum roteiro encontrado.</p>}
       {grupos.map(([g, rs]) => (
-        <section key={g} className={`${card} p-2`}>
-          <p className={`${label} px-4 pt-3 pb-2`}>{g}</p>
-          {rs.map(r => {
-            const open = aberto === r.id || !!q;
-            return (
-              <div key={r.id} className="border-t border-gray-100 first:border-t-0">
-                <div className="flex items-center gap-2 px-2">
-                  <button onClick={() => setAberto(open && aberto === r.id ? null : r.id)} aria-expanded={open}
-                    className="flex-1 flex items-center gap-2 text-left px-2 py-3 min-w-0">
-                    <ChevronDown size={16} className={`flex-none text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
-                    <span className="text-sm font-semibold text-gray-900">{r.titulo}</span>
-                    {r.canal && <span className="text-xs text-gray-500 hidden sm:inline">· {r.canal}</span>}
-                  </button>
-                  <button onClick={() => navigator.clipboard?.writeText(r.texto).then(() => { setCopiado(r.id); setTimeout(() => setCopiado(null), 1500); })}
-                    className={`flex-none px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${copiado === r.id ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
-                    {copiado === r.id ? <Check size={12} /> : <Copy size={12} />} {copiado === r.id ? 'Copiado' : 'Copiar'}
-                  </button>
-                </div>
-                {open && (
-                  <div className="px-4 pb-4 space-y-2">
-                    <pre className="whitespace-pre-wrap font-sans text-sm text-gray-800 bg-[#fcfbf9] rounded-xl p-3">{r.texto}</pre>
-                    {r.dica && <p className="text-xs text-gray-600 leading-relaxed">{r.dica}</p>}
+        <section key={g} className={`${card} overflow-hidden`}>
+          <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
+            <p className={label}>{g}</p>
+            <span className="text-[11px] font-semibold text-gray-400 tabular-nums">{rs.length} {rs.length === 1 ? 'roteiro' : 'roteiros'}</span>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {rs.map(r => {
+              const open = aberto === r.id || !!q;
+              return (
+                <div key={r.id}>
+                  <div className="flex items-center gap-2 px-3 hover:bg-gray-50/50 transition-colors">
+                    <button onClick={() => setAberto(open && aberto === r.id ? null : r.id)} aria-expanded={open}
+                      className="flex-1 flex items-center gap-2.5 text-left px-2 py-3.5 min-w-0">
+                      <ChevronDown size={16} className={`flex-none text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+                      <span className="text-sm font-semibold text-gray-900">{r.titulo}</span>
+                      {r.canal && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 hidden sm:inline">{r.canal}</span>}
+                    </button>
+                    <button onClick={() => navigator.clipboard?.writeText(r.texto).then(() => { setCopiado(r.id); setTimeout(() => setCopiado(null), 1500); })}
+                      className={`flex-none px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${copiado === r.id ? 'bg-emerald-700 text-white' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
+                      {copiado === r.id ? <Check size={12} /> : <Copy size={12} />} {copiado === r.id ? 'Copiado' : 'Copiar'}
+                    </button>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  {open && (
+                    <div className="px-5 pb-4 pt-1 space-y-2">
+                      <pre className="whitespace-pre-wrap font-sans text-sm text-gray-800 bg-gray-50 border border-gray-100 rounded-xl p-3.5 leading-relaxed">{r.texto}</pre>
+                      {r.dica && <p className="text-xs text-gray-500 leading-relaxed">{r.dica}</p>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       ))}
     </div>
@@ -598,33 +954,33 @@ const Placar: React.FC<any> = ({ kv, kvSet, hoje, meta, n, enviados, hist }) => 
       <div className="grid md:grid-cols-3 gap-4">
         <div className={`${card} p-6 md:col-span-2`}>
           <p className={label}>Caixa recebido</p>
-          <p className="text-4xl font-extrabold tracking-tight text-gray-900 mt-2 tabular-nums">{brl(n.caixaTotal)}</p>
-          <div className="h-2 rounded-full bg-gray-100 mt-4 overflow-hidden"><div className="h-full bg-[#20364d]" style={{ width: `${Math.min(100, n.caixaTotal * 100 / meta.valor)}%` }} /></div>
-          <p className="text-xs text-gray-600 mt-2">Meta {brl(meta.valor)} até {dm(meta.ate)} · faltam {brl(Math.max(0, meta.valor - n.caixaTotal))}</p>
+          <p className="text-3xl font-bold tracking-tight text-gray-900 mt-2 tabular-nums">{brl(n.caixaTotal)}</p>
+          <div className="h-2 rounded-full bg-gray-100 mt-4 overflow-hidden"><div className="h-full bg-[#20364d] rounded-full" style={{ width: `${Math.min(100, n.caixaTotal * 100 / meta.valor)}%` }} /></div>
+          <p className="text-xs text-gray-500 mt-2">Meta {brl(meta.valor)} até {dm(meta.ate)} · faltam {brl(Math.max(0, meta.valor - n.caixaTotal))}</p>
         </div>
         <div className={`${card} p-6`}>
           <label htmlFor="caixa-hoje" className={label}>Caixa de hoje ({dm(hoje)})</label>
           <div className="flex gap-2 mt-3">
             <input id="caixa-hoje" type="number" min={0} inputMode="numeric" value={valor} onChange={e => setValor(e.target.value)}
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-black/[0.08] text-lg font-bold tabular-nums" placeholder="0" />
-            <button onClick={salvar} className="px-4 py-2 rounded-xl bg-[#0f1115] text-white text-sm font-bold">Salvar</button>
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-gray-200 text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-black/5" placeholder="0" />
+            <button onClick={salvar} className="px-4 py-2 rounded-xl bg-[#0f1115] hover:bg-gray-800 text-white text-xs font-semibold transition-colors">Salvar</button>
           </div>
-          <p className="text-xs text-gray-600 mt-2 min-h-[1rem]">{salvo || 'Só o que caiu na conta.'}</p>
+          <p className="text-xs text-gray-500 mt-2 min-h-[1rem]">{salvo || 'Só o que caiu na conta.'}</p>
         </div>
       </div>
       <section className={`${card} p-6 overflow-x-auto`}>
         <p className={`${label} mb-3`}>Por dia</p>
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-[11px] uppercase tracking-wider text-gray-500">
+          <thead><tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             <th className="py-2 pr-4">Dia</th><th className="py-2 pr-4 text-right">1ª mensagem</th><th className="py-2 pr-4 text-right">Follow-ups</th><th className="py-2 text-right">Caixa</th>
           </tr></thead>
           <tbody>
             {ordem.map(d => (
               <tr key={d} className="border-t border-gray-100">
-                <td className="py-2 pr-4 font-semibold text-gray-900">{dm(d)}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{dias[d].msg}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{dias[d].fu}</td>
-                <td className="py-2 text-right tabular-nums">{brl(dias[d].caixa)}</td>
+                <td className="py-2.5 pr-4 font-semibold text-gray-900 tabular-nums">{dm(d)}</td>
+                <td className="py-2.5 pr-4 text-right tabular-nums">{dias[d].msg}</td>
+                <td className="py-2.5 pr-4 text-right tabular-nums">{dias[d].fu}</td>
+                <td className="py-2.5 text-right tabular-nums font-medium text-gray-900">{brl(dias[d].caixa)}</td>
               </tr>
             ))}
           </tbody>

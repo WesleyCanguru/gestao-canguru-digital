@@ -331,7 +331,7 @@ export const Navigation: React.FC<SidebarProps> = ({
               key={item.id}
               onClick={() => handleMobileTabChange(item.id)}
               className={`
-                w-full flex items-center gap-3 ${sub ? 'px-3 py-2.5' : 'p-3'} rounded-2xl transition-all group relative
+                w-full flex items-center gap-3 ${sub ? 'px-3 py-2.5' : 'p-3'} rounded-2xl transition-all group relative text-left
                 ${isActive 
                   ? 'bg-brand-dark text-white shadow-lg shadow-brand-dark/20' 
                   : (item as any).isInactive
@@ -342,9 +342,9 @@ export const Navigation: React.FC<SidebarProps> = ({
               `}
               title={isCollapsed ? item.label : undefined}
             >
-              <Icon size={isCollapsed ? 20 : 18} className={isActive ? '' : 'group-hover:scale-110 transition-transform'} />
+              <Icon size={isCollapsed ? 20 : 18} className={`shrink-0 ${isActive ? '' : 'group-hover:scale-110 transition-transform'}`} />
               {!isCollapsed && (
-                <span className="text-[11px] font-bold uppercase tracking-widest">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-left leading-snug">
                   {item.label}
                 </span>
               )}
