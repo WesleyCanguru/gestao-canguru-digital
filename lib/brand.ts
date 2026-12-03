@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { supabase } from './supabase';
 
 /**
  * Marca do aplicativo pelo endereço em que foi aberto.
@@ -58,8 +59,7 @@ export const useBrandAgencyLogo = (enabled: boolean) => {
   const [logo, setLogo] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled || BRAND_ID !== 'pouch') return;
-    import('./supabase').then(({ supabase }) =>
-      supabase.from('agencies').select('logo_url').eq('slug', BRAND.agencySlug).maybeSingle().then(({ data }) => setLogo((data as any)?.logo_url ?? null)));
+    supabase.from('agencies').select('logo_url').eq('slug', BRAND.agencySlug).maybeSingle().then(({ data }) => setLogo((data as any)?.logo_url ?? null));
   }, [enabled]);
   return logo;
 };

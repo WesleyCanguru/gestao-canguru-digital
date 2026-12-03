@@ -72,7 +72,7 @@ export function useAgencyCRM() {
           kanban_stages: data.kanban_stages || [],
           form_fields: data.form_fields || [],
           auto_advance_time: data.auto_advance_time || '09:00',
-          position: data.position || 0,
+          position: data.position ?? crms.length,
           agency_id: agencyId
         })
         .select()
@@ -101,6 +101,43 @@ export function useAgencyCRM() {
       return updatedCRM;
     } catch (err: any) {
       console.error('Error updating CRM:', err);
+      throw err;
+    }
+  };
+
+  const reorderCRMs = async (orderedIds: string[]) => {
+    if (!agencyId || orderedIds.length === 0) return;
+    const previous = crms;
+    const byId = new Map(crms.map(c => [c.id, c]));
+    const nextList: AgencyCRM[] = orderedIds
+      .map((id, index) => {
+        const item = byId.get(id);
+        return item ? { ...item, position: index } : null;
+      })
+      .filter((x): x is AgencyCRM => x !== null);
+    // Append any CRMs not in orderedIds just in case
+    crms.forEach(c => {
+      if (!orderedIds.includes(c.id)) {
+        nextList.push({ ...c, position: nextList.length });
+      }
+    });
+    setCRMs(nextList);
+
+    try {
+      const results = await Promise.all(
+        nextList.map((c, index) =>
+          supabase
+            .from('agency_crms')
+            .update({ position: index })
+            .eq('id', c.id)
+            .eq('agency_id', agencyId)
+        )
+      );
+      const firstErr = results.find(r => r.error)?.error;
+      if (firstErr) throw firstErr;
+    } catch (err) {
+      console.error('Error reordering CRMs:', err);
+      setCRMs(previous);
       throw err;
     }
   };
@@ -364,6 +401,7 @@ export function useAgencyCRM() {
     fetchLeads,
     createCRM,
     updateCRM,
+    reorderCRMs,
     deleteCRM,
     addLead,
     updateLead,
