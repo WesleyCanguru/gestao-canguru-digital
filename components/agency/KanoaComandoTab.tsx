@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Copy, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Copy, RefreshCw } from 'lucide-react';
 import { computeFollowUp, renderFollowUpTemplate } from '../../lib/followups';
 import { supabase } from '../../lib/supabase';
 import type { AgencyCRM, AgencyLead } from '../../types';
@@ -13,6 +13,40 @@ type Lead = Pick<AgencyLead, 'id' | 'name' | 'stage' | 'stage_entered_at' | 'cre
 const secondary = 'rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50';
 const primary = 'rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50';
 const card = 'rounded-2xl border border-slate-200 bg-white p-4';
+const copyFields = [
+  ['email', 'Para', 'Copiar e-mail'],
+  ['subject', 'Assunto', 'Copiar assunto'],
+  ['body', 'Texto', 'Copiar texto'],
+] as const;
+
+async function copyEmailBody(text: string) {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard.write) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const container = document.createElement('div');
+  for (const [index, line] of text.split('\n').entries()) {
+    if (index > 0) container.append(document.createElement('br'));
+    for (const part of line.split(/(https?:\/\/[^\s<>()]+)/g)) {
+      if (/^https?:\/\//.test(part)) {
+        const link = document.createElement('a');
+        link.href = part;
+        link.textContent = part;
+        container.append(link);
+      } else {
+        container.append(part);
+      }
+    }
+  }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/plain': new Blob([text], { type: 'text/plain' }),
+      'text/html': new Blob([container.outerHTML], { type: 'text/html' }),
+    })]);
+  } catch {
+    await navigator.clipboard.writeText(text);
+  }
+}
 
 function getDraft(lead: Lead): Draft | null {
   const draft = lead.form_data?.comando_email;
@@ -32,7 +66,7 @@ async function allRows<T>(read: (from: number, to: number) => PromiseLike<{ data
 
 function LeadEmail({ lead, crmId, onSaved }: { lead: Lead; crmId: string; onSaved: () => void }) {
   const draft = getDraft(lead);
-  const [editing, setEditing] = useState(!draft);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [copied, setCopied] = useState<keyof Draft>();
@@ -52,7 +86,7 @@ function LeadEmail({ lead, crmId, onSaved }: { lead: Lead; crmId: string; onSave
           : 'A Bolsa não confirmou a alteração. Atualize a fila e confira o lead no CRM.');
         return;
       }
-      setEditing(false);
+      if (action === 'draft') setOpen(false);
       onSaved();
     } catch {
       setFeedback('Não foi possível confirmar a alteração. Atualize a fila antes de repetir.');
@@ -62,13 +96,20 @@ function LeadEmail({ lead, crmId, onSaved }: { lead: Lead; crmId: string; onSave
   }
 
   return (
-    <details className={card}>
-      <summary className="cursor-pointer rounded text-sm font-semibold text-slate-900">
-        {lead.name}
-        <span className="ml-3 text-xs font-normal text-slate-500">{draft?.email || fields.email || 'E-mail a preencher'}</span>
-      </summary>
-      <div className="mt-4 space-y-3">
-        {editing ? (
+    <article className={card}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words text-sm font-semibold text-slate-900">{lead.name}</h3>
+          <p className="break-words text-xs text-slate-500">{draft?.email || fields.email || 'E-mail a preencher'}</p>
+        </div>
+        <button type="button" className="shrink-0 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+          aria-expanded={open} aria-label={`Ver mensagem de ${lead.name}`} aria-controls={`email-${lead.id}`}
+          onClick={() => setOpen(value => !value)}>
+          <ChevronDown size={18} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} aria-hidden="true" />
+        </button>
+      </div>
+      <div id={`email-${lead.id}`} hidden={!open} className="mt-4 space-y-3">
+        {!draft ? (
           <form className="grid gap-3" onSubmit={event => {
             event.preventDefault();
             void write('draft', fields);
@@ -87,39 +128,32 @@ function LeadEmail({ lead, crmId, onSaved }: { lead: Lead; crmId: string; onSave
             </label>
             <div className="flex gap-2">
               <button className={primary} disabled={busy}>Salvar rascunho</button>
-              {draft && <button className={secondary} type="button" onClick={() => setEditing(false)}>Cancelar</button>}
             </div>
           </form>
-        ) : draft && (
-          <>
-            {([['email', 'Para'], ['subject', 'Assunto'], ['body', 'Texto']] as const).map(([field, label]) => (
+        ) : copyFields.map(([field, label, copyLabel]) => (
               <div key={field} className="rounded-lg bg-slate-50 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-semibold text-slate-600">{label}</span>
                   <button type="button" className={secondary} onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(draft[field]);
+                      if (field === 'body') await copyEmailBody(draft.body);
+                      else await navigator.clipboard.writeText(draft[field]);
                       setCopied(field);
                     } catch { setFeedback('Selecione o conteúdo para copiar.'); }
                   }}>
                     <Copy className="mr-1 inline h-3 w-3" aria-hidden="true" />
-                    {copied === field ? 'Copiado' : `Copiar ${label.toLowerCase()}`}
+                    {copied === field ? 'Copiado' : copyLabel}
                   </button>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-900">{draft[field]}</p>
               </div>
             ))}
-            <div className="flex flex-wrap gap-2">
-              <button className={primary} disabled={busy} onClick={() => void write('sent', {
-                email: draft.email, subject: draft.subject,
-              })}>Enviado</button>
-              <button className={secondary} disabled={busy} onClick={() => { setFields(draft); setEditing(true); }}>Editar</button>
-            </div>
-          </>
-        )}
-        <p role="status" className="text-sm text-slate-600">{feedback}</p>
       </div>
-    </details>
+      {draft && <button className={`mt-3 ${primary}`} disabled={busy} onClick={() => void write('sent', {
+        email: draft.email, subject: draft.subject,
+      })}>Enviado</button>}
+      {feedback && <p role="status" className="mt-2 text-sm text-slate-600">{feedback}</p>}
+    </article>
   );
 }
 
@@ -163,7 +197,8 @@ function BoardQueue({ crm }: { crm: Board }) {
   const firstStage = crm.kanban_stages?.[0]?.name;
   const sentStage = crm.kanban_stages?.[1]?.name;
   const initial = leads.filter(lead => lead.stage === firstStage && !lead.form_data?.comando_email_sent_at && !lead.form_data?.email_bounce);
-  const ready = initial.filter(getDraft);
+  const rank = (lead: Lead) => typeof lead.form_data?.comando_ordem === 'number' ? lead.form_data.comando_ordem : Infinity;
+  const ready = initial.filter(getDraft).sort((a, b) => rank(a) - rank(b));
   const unprepared = initial.filter(lead => !getDraft(lead));
   const next = useMemo(() => leads.flatMap(lead => {
     if (lead.stage !== sentStage || lead.form_data?.prospeccao_canal_enviado !== 'email' || lead.form_data?.email_bounce || !getDraft(lead)) return [];
@@ -241,7 +276,7 @@ function BoardQueue({ crm }: { crm: Board }) {
 
 export function KanoaComandoTab() {
   const [boards, setBoards] = useState<Board[]>([]);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get('crm') || '');
   const [status, setStatus] = useState('Carregando quadros…');
 
   useEffect(() => {
