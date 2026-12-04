@@ -22,6 +22,8 @@ const CRM_IE_BR = 'c4a6a205-0000-4000-8000-0000000000e3';
 const CRM_IE = 'c4a6a205-0000-4000-8000-0000000000e5';
 const CRMS = [CRM_ADV, CRM_EU, CRM_UK, CRM_CD, CRM_UK_BR, CRM_IE_BR, CRM_IE];
 const LIMITE_UK = 20;
+const LIMITE_EMAIL_PORTUGAL = 20;
+const LOTE_EMAIL_PORTUGAL = 10;
 const LIMITE_WHATSAPP_BR = 10;
 const CONVERSA = ['Em Conversa', 'Pediu e-mail', 'Repassado ao decisor', 'Reunião Marcada', 'Diagnóstico Vendido', 'Proposta Enviada'];
 const ABORDADOS = ['Mensagem Enviada', 'Retomar depois', 'Fechado', 'Sem Interesse / Perdido', ...CONVERSA];
@@ -30,7 +32,8 @@ const FRENTES = {
   br: { nome: 'Advocacia · WhatsApp', canal: 'WhatsApp manual · follow-ups no CRM', crm: CRM_ADV, email: false },
   br_email: { nome: 'Advocacia · e-mail', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_ADV, email: true },
   cd: { nome: 'Condomínio', canal: 'WhatsApp manual · textos para direct ou e-mail quando não há número', crm: CRM_CD, email: false },
-  eu: { nome: 'Portugal · brasileiros', canal: 'E-mail pelo contato@cangurudigital.com.br · até 20/dia', crm: CRM_EU, email: false },
+  eu_email: { nome: 'Portugal · brasileiros · E-mail', canal: 'Gmail Canguru BR · envio sob pedido', crm: CRM_EU, email: true },
+  eu: { nome: 'Portugal · brasileiros · Direct', canal: 'Instagram · envio manual', crm: CRM_EU, email: false },
   uk_br: { nome: 'Reino Unido · brasileiros', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_UK_BR, email: true },
   uk: { nome: 'Reino Unido · empresas locais', canal: 'Inglês pelo Zoho · cangurudigitalgroup.com', crm: CRM_UK, email: true },
   ie_br: { nome: 'Irlanda · brasileiros', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_IE_BR, email: true },
@@ -187,17 +190,6 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
 
   // ---------- números ----------
   const n = useMemo(() => {
-    const etapasPorId = new Map(leads.map(l => [l.id, l.stage]));
-    const leadsPortugal = new Map(leads.filter(l => l.crm_id === CRM_EU && l.form_data?.whatsapp)
-      .map(l => [String(l.form_data.whatsapp).replace(/\D/g, ''), l]));
-    const pend = (m: Mercado) => fila.filter(o => {
-      if (mk(o) !== m || enviados[o.k]) return false;
-      const leadPortugal = m === 'eu' ? leadsPortugal.get(String(o.p).replace(/\D/g, '')) : undefined;
-      if (leadPortugal?.form_data?.email && !leadPortugal.form_data.email_bounce) return false;
-      const etapa = o.lid ? etapasPorId.get(o.lid) : leadPortugal?.stage;
-      return !etapa || etapa === 'A Contatar';
-    });
-    const hojeDe = (m: Mercado) => fila.filter(o => mk(o) === m && enviados[o.k] && parisDay(enviados[o.k].at) === hoje).length;
     const porCrm = (crm: string) => {
       const c: Record<string, number> = {};
       leads.filter(l => l.crm_id === crm).forEach(l => { c[l.stage] = (c[l.stage] || 0) + 1; });
@@ -229,28 +221,73 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       const nm = normStr(l.name);
       if (nm && !bucket.byName.has(nm)) bucket.byName.set(nm, l);
     });
-    const igOf = (o: Item): string => {
-      const direct = cleanIg(o.ig || o.instagram || o.instagram_url);
-      if (direct) return direct;
+    const leadOf = (o: Item) => {
       const crmId = FRENTES[mk(o)].crm;
       const bucket = leadsByCrm.get(crmId);
       const tel = String(o.p || '').replace(/\D/g, '');
       const em = String(o.em || '').trim().toLowerCase();
-      const lead = (o.lid && leadsById.get(o.lid))
+      return (o.lid ? leadsById.get(o.lid) : undefined)
         || (tel.length >= 8 ? bucket?.byPhone.get(tel) : undefined)
         || (em ? bucket?.byEmail.get(em) : undefined)
         || bucket?.byName.get(normStr(o.n));
-      const fd = lead?.form_data || {};
-      const fromLead = cleanIg(fd.instagram || fd.instagram_url || fd.ig || fd.insta);
-      if (fromLead) return fromLead;
-      const metaMatch = String(o.m || '').match(/(?:^|\s)@([a-zA-Z0-9._]{2,30})(?=[\s·,;]|$)/);
-      return metaMatch ? metaMatch[1] : '';
     };
+    const igOf = (o: Item): string => {
+      const fd = leadOf(o)?.form_data || {};
+      const handles = [fd.instagram, fd.instagram_url, fd.ig, fd.insta, o.ig, o.instagram, o.instagram_url];
+      for (const raw of handles) {
+        const handle = cleanIg(raw);
+        if (handle) return handle;
+      }
+      const metaMatch = String(o.m || '').match(/(?:^|\s)@([a-zA-Z0-9._]{2,30})(?=[\s·,;]|$)/);
+      return metaMatch ? cleanIg(metaMatch[1]) : '';
+    };
+
+    const emailPortugal = (lead: any) => {
+      const fd = lead?.form_data;
+      const endereco = String(fd?.email ?? '').trim().toLowerCase();
+      return !fd?.email_bounce && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(endereco) ? endereco : '';
+    };
+    const pend = (m: Mercado) => fila.filter(o => {
+      if (mk(o) !== m || enviados[o.k]) return false;
+      if (m === 'eu' || m === 'eu_email') {
+        const lead = leadOf(o);
+        if (lead?.crm_id !== CRM_EU || lead.stage !== 'A Contatar' || !o.b) return false;
+        const endereco = emailPortugal(lead);
+        if (m === 'eu_email') return !!endereco && endereco === o.em?.trim().toLowerCase() && !!o.s && !lead.form_data?.email_thread;
+        return !endereco && !!igOf(o);
+      }
+      const etapa = o.lid ? leadsById.get(o.lid)?.stage : undefined;
+      return !etapa || etapa === 'A Contatar';
+    });
     const pendM = Object.fromEntries(MERCADOS.map(m => [m, pend(m)])) as Record<Mercado, Item[]>;
-    const hojeM = Object.fromEntries(MERCADOS.map(m => [m, hojeDe(m)])) as Record<Mercado, number>;
+    const portugalProntos = new Set([...pendM.eu, ...pendM.eu_email].map(o => leadOf(o)?.id));
+    const portugalEmValidacao = leads.filter(l => l.crm_id === CRM_EU && l.stage === 'A Contatar' && !portugalProntos.has(l.id)).length;
+
+    const enviadoEm = (o: Item): string | undefined =>
+      enviados[o.k]?.at || (mk(o) === 'eu_email' ? leadOf(o)?.form_data?.email_enviado_em : undefined);
+    const hojeM = Object.fromEntries(MERCADOS.map(m => [m, fila.filter(o => {
+      if (m === 'eu_email' || mk(o) !== m) return false;
+      const data = enviadoEm(o);
+      return data && parisDay(data) === hoje;
+    }).length])) as Record<Mercado, number>;
+    const emailsPortugalHoje = new Set(leads.filter(l =>
+      l.crm_id === CRM_EU && l.form_data?.email_enviado_em && parisDay(l.form_data.email_enviado_em) === hoje
+    ).map(l => l.id));
+    fila.forEach(o => {
+      if (mk(o) === 'eu_email' && o.lid && enviados[o.k]?.at && parisDay(enviados[o.k].at) === hoje) {
+        emailsPortugalHoje.add(o.lid);
+      }
+    });
+    hojeM.eu_email = emailsPortugalHoje.size;
+    for (const o of fila) {
+      const registro = enviados[o.k]?.at;
+      if (mk(o) === 'eu_email' && registro && parisDay(registro) === hoje) emailsPortugalHoje.add(o.lid || o.k);
+    }
+    hojeM.eu_email = emailsPortugalHoje.size;
+    const saldoEmailPortugal = Math.max(0, LIMITE_EMAIL_PORTUGAL - hojeM.eu_email);
     const pendTotal = MERCADOS.reduce((sum, m) => sum + pendM[m].length, 0);
     const hojeTotal = MERCADOS.reduce((sum, m) => sum + hojeM[m], 0);
-    return { pendM, hojeM, pendTotal, hojeTotal, porCrm, igOf, pendBR: pendM.br, pendEU: pendM.eu, pendUK: pendM.uk, hojeBR: hojeM.br, hojeEU: hojeM.eu, hojeUK: hojeM.uk, adv: porCrm(CRM_ADV), cd: porCrm(CRM_CD), eu: porCrm(CRM_EU), uk: porCrm(CRM_UK), pendCD: pendM.cd, hojeCD: hojeM.cd, fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
+    return { pendM, hojeM, pendTotal, hojeTotal, porCrm, igOf, enviadoEm, portugalEmValidacao, saldoEmailPortugal, pendBR: pendM.br, pendEU: pendM.eu, pendUK: pendM.uk, hojeBR: hojeM.br, hojeEU: hojeM.eu, hojeUK: hojeM.uk, adv: porCrm(CRM_ADV), cd: porCrm(CRM_CD), eu: porCrm(CRM_EU), uk: porCrm(CRM_UK), pendCD: pendM.cd, hojeCD: hojeM.cd, fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
   }, [fila, enviados, leads, crms, hist, kv.placar, hoje]);
 
   const meta = { valor: Number(kv.config?.meta?.valor) || 20000, ate: kv.config?.meta?.ate || '2026-12-11' };
@@ -385,7 +422,7 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {MERCADOS.map(m => {
             const frente = FRENTES[m];
-            const pendentes = m === 'br' || m === 'br_email' ? n.pendM[m].length : n.porCrm(frente.crm)['A Contatar'] || 0;
+            const pendentes = m === 'br' || m === 'br_email' || m === 'eu' || m === 'eu_email' ? n.pendM[m].length : n.porCrm(frente.crm)['A Contatar'] || 0;
             return (
               <article key={m} className={`${card} flex flex-col gap-3 p-4`}>
                 <div>
@@ -393,9 +430,17 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
                   <p className="mt-1 text-sm text-gray-500">{frente.canal}</p>
                 </div>
                 <p className="text-sm font-semibold text-[#20364d] tabular-nums">{pendentes} a contatar</p>
+                {m === 'eu_email' && (
+                  <p className="text-xs text-gray-600">
+                    {n.hojeM.eu_email}/{LIMITE_EMAIL_PORTUGAL} enviados hoje · até {Math.min(pendentes, n.saldoEmailPortugal)} ainda hoje
+                  </p>
+                )}
+                {m === 'eu' && n.portugalEmValidacao > 0 && (
+                  <p className="text-xs text-gray-600">{n.portugalEmValidacao} contatos de Portugal a validar no CRM</p>
+                )}
                 <div className="mt-auto flex flex-wrap items-center gap-3">
                   <button onClick={() => abrirFila(m)} className="rounded-xl bg-[#20364d] hover:bg-[#13284D] px-3.5 py-2 text-xs font-semibold text-white transition-colors">
-                    {m === 'eu' ? 'Ver fila de direct' : `Abrir fila (${n.pendM[m].length})`}
+                    Abrir fila ({n.pendM[m].length})
                   </button>
                   <a href={crmHref(frente.crm)} className="text-xs font-semibold text-[#20364d] hover:underline">Abrir CRM</a>
                 </div>
@@ -495,7 +540,7 @@ const Seg: React.FC<{ valor: string; set: (v: any) => void; opcoes: [string, str
 
 const ordenar = (l: Item[]) => [...l].sort((a, b) => ((a.r || 1) - (b.r || 1)) || ((a.o || 0) - (b.o || 0)) || ((ORD[a.t || ''] || 0) - (ORD[b.t || ''] || 0)));
 
-const LeadCard: React.FC<{ o: Item; ig?: string; enviado: boolean; marcar: (o: Item) => void; aviso?: string; aberto?: boolean }> = ({ o, ig, enviado, marcar, aviso, aberto }) => {
+const LeadCard: React.FC<{ o: Item; ig?: string; enviado: boolean; permitirDesfazer?: boolean; marcar: (o: Item) => void; aviso?: string; aberto?: boolean }> = ({ o, ig, enviado, permitirDesfazer = true, marcar, aviso, aberto }) => {
   const [open, setOpen] = useState(!!aberto);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -569,10 +614,11 @@ const LeadCard: React.FC<{ o: Item; ig?: string; enviado: boolean; marcar: (o: I
             {copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? 'Copiado' : 'Copiar'}
           </button>
         )}
-        <button disabled={ocupado} onClick={async () => { setOcupado(true); try { await marcar(o); } finally { setOcupado(false); } }}
+        {(!enviado || permitirDesfazer) && <button disabled={ocupado} onClick={async () => { setOcupado(true); try { await marcar(o); } finally { setOcupado(false); } }}
           className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 ${enviado ? 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50' : 'bg-[#0f1115] text-white hover:bg-gray-800'}`}>
           {enviado ? <><Undo2 size={14} /> Desfazer</> : <><Check size={14} /> Enviado</>}
-        </button>
+        </button>}
+        {enviado && !permitirDesfazer && <span className="text-xs text-emerald-800">Envio registrado no CRM</span>}
         {aviso && <span className="text-xs text-gray-500">{aviso}</span>}
       </div>
     </div>
@@ -603,13 +649,13 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
   const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const q = norm(busca.trim());
   let itens: Item[] = modo === 'env'
-    ? fila.filter((o: Item) => enviados[o.k]).sort((a: Item, b: Item) => String(enviados[b.k].at).localeCompare(String(enviados[a.k].at)))
+    ? fila.filter((o: Item) => n.enviadoEm(o)).sort((a: Item, b: Item) => String(n.enviadoEm(b)).localeCompare(String(n.enviadoEm(a))))
     : ordenar(n.pendM[modo]);
   if (q) itens = itens.filter(o => norm(o.n + ' ' + o.m + ' ' + (o.g || '') + ' ' + (o.em || '')).includes(q));
   const hojeBR = n.hojeBR + n.hojeCD;
   const limite = modo === 'uk' ? LIMITE_UK : LIMITE_WHATSAPP_BR;
   const registrados = modo === 'uk' ? n.hojeUK : hojeBR;
-  const enviadosCount = Object.keys(enviados).length;
+  const enviadosCount = fila.filter(o => n.enviadoEm(o)).length;
   return (
     <div className="space-y-4">
       <div className={`${card} p-4 space-y-3`}>
@@ -676,12 +722,26 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
           </div>
         </div>
       </div>
-      {modo !== 'env' && FRENTES[modo].email ?
-        <p className="text-sm text-gray-500">{FRENTES[modo].canal}. Copie destinatário, assunto e texto. Registre em “Enviado” depois de mandar.</p>
-        : modo === 'eu' ? <p className="text-sm text-gray-500">Os textos abaixo são da fila de direct. Os lotes de e-mail saem pelo contato@cangurudigital.com.br após aprovação.</p>
-        : modo !== 'env' ? <p className="text-sm text-gray-500">Envie manualmente e clique em “Enviado” para atualizar o CRM.</p> : null}
+      {modo === 'eu_email' && (
+        <p className="text-sm text-gray-600">
+          {n.pendM.eu_email.length} e-mails prontos · {n.hojeM.eu_email}/{LIMITE_EMAIL_PORTUGAL} enviados hoje · próximo lote de até {Math.min(LOTE_EMAIL_PORTUGAL, n.saldoEmailPortugal, n.pendM.eu_email.length)}.
+          {' '}Envio pelo contato@cangurudigital.com.br sob pedido, com cerca de 30 min entre lotes.
+        </p>
+      )}
+      {modo === 'eu' && (
+        <p className="text-sm text-gray-600">
+          {n.pendM.eu.length} directs prontos · {n.hojeM.eu} registrados hoje. Abra o Instagram no cartão e registre em “Enviado” depois de mandar.
+          {n.portugalEmValidacao > 0 && ` Há ${n.portugalEmValidacao} contatos a validar no CRM.`}
+        </p>
+      )}
+      {modo !== 'env' && modo !== 'eu' && modo !== 'eu_email' && (
+        <p className="text-sm text-gray-500">
+          {FRENTES[modo].email ? `${FRENTES[modo].canal}. Copie destinatário, assunto e texto. Registre em “Enviado” depois de mandar.`
+            : 'Envie manualmente e clique em “Enviado” para atualizar o CRM.'}
+        </p>
+      )}
       <div className="grid gap-3">
-        {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} ig={n.igOf(o)} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
+        {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} ig={n.igOf(o)} enviado={!!n.enviadoEm(o)} permitirDesfazer={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
           : <p className={`${card} p-8 text-center text-sm text-gray-500`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
         {itens.length > 80 && <p className="text-xs text-gray-500 text-center">Mostrando 80 de {itens.length}. Use a busca para achar outro.</p>}
       </div>
