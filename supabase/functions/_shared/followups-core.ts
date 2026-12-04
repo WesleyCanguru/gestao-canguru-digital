@@ -18,6 +18,7 @@ export interface FollowUpStageLike {
   id: string;
   name: string;
   followup?: FollowUpCadence;
+  email_followup?: FollowUpCadence;
 }
 
 export interface FollowUpLeadLike {
@@ -50,6 +51,7 @@ export interface FollowUpDue {
   dueAt: Date;
   status: FollowUpStatus;
   daysLate: number;
+  channel?: 'email';
   /** Passo final: sugerir marcar como perdido (Não respondeu). */
   isEnd: boolean;
   /** Etapa "Retomar depois" (data marcada). */
@@ -93,9 +95,20 @@ export function computeFollowUp(
   today: Date = new Date(),
 ): FollowUpDue | null {
   const stage = stages.find(s => s.name === lead.stage);
-  const cfg = stage?.followup;
-  if (!stage || !cfg) return null;
+  if (!stage) return null;
+
+  const fields = lead.form_data || {};
+  const sentChannel = fields.prospeccao_canal_enviado;
+  const isEmail = sentChannel
+    ? sentChannel === 'email'
+    : Boolean(fields.email_thread || fields.email_enviado_em || /^e-?mail\b/i.test(String(fields.canal || '').trim()));
+  const emailCadence = isEmail ? stage.email_followup : undefined;
+  if (emailCadence && fields.email_bounce) return null;
+
+  const cfg = emailCadence || stage.followup;
+  if (!cfg) return null;
   const entered = new Date(lead.stage_entered_at || lead.created_at);
+  const originalEmailDay = emailCadence ? parseDay(fields.email_enviado_em) : null;
   const done = history.filter(h => h.lead_id === lead.id && h.stage === lead.stage && new Date(h.created_at).getTime() >= entered.getTime() - 60000);
 
   if (cfg.mode === 'date') {
@@ -109,9 +122,9 @@ export function computeFollowUp(
   const days = (cfg.days || []).filter(n => Number.isFinite(n) && n >= 0);
   const step = done.length;
   if (step < days.length) {
-    const due = addBusinessDays(entered, days[step]);
+    const due = addBusinessDays(originalEmailDay || entered, days[step]);
     const st = statusFor(due, today);
-    return { leadId: lead.id, stageName: stage.name, step, total: days.length, label: cfg.labels?.[step] || `Follow-up ${step + 1}`, template: cfg.templates?.[step] || '', dueAt: due, ...st, isEnd: false, isReturn: false };
+    return { leadId: lead.id, stageName: stage.name, step, total: days.length, label: cfg.labels?.[step] || `Follow-up ${step + 1}`, template: cfg.templates?.[step] || '', channel: emailCadence ? 'email' : undefined, dueAt: due, ...st, isEnd: false, isReturn: false };
   }
   if (cfg.end_lose_after != null && step === days.length && days.length > 0) {
     const due = addBusinessDays(entered, days[days.length - 1] + cfg.end_lose_after);

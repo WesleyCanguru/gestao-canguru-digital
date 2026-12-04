@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   const { data: crmsAll } = await db.from("agency_crms").select("id, name, agency_id, kanban_stages");
   // Kanoa (agency 2): follow-ups ficam só no CRM da Sarah, sem aviso no Telegram (decisão do Wesley, 30/11/2026).
   const NO_FOLLOWUP_BRIEFING = new Set([2]);
-  const crmsFu = (crmsAll || []).filter((c: any) => !NO_FOLLOWUP_BRIEFING.has(c.agency_id) && (c.kanban_stages || []).some((s: any) => s.followup));
+  const crmsFu = (crmsAll || []).filter((c: any) => !NO_FOLLOWUP_BRIEFING.has(c.agency_id) && (c.kanban_stages || []).some((s: any) => s.followup || s.email_followup));
   const crmIds = crmsFu.map((c: any) => c.id);
   const { data: fuLeads } = crmIds.length ? await db.from("agency_leads").select("id, name, stage, stage_entered_at, created_at, form_data, crm_id").in("crm_id", crmIds) : { data: [] as any[] };
   const { data: fuHist } = crmIds.length ? await db.from("agency_lead_followups").select("lead_id, stage, step, outcome, created_at").in("crm_id", crmIds) : { data: [] as any[] };

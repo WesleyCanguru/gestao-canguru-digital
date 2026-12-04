@@ -539,6 +539,8 @@ export interface KanbanStage {
   response_target?: number;
   /** Cadência de follow-up desta etapa (ver lib/followups.ts). */
   followup?: import('./supabase/functions/_shared/followups-core').FollowUpCadence;
+  /** Cadência para quem recebeu o primeiro contato por e-mail. */
+  email_followup?: import('./supabase/functions/_shared/followups-core').FollowUpCadence;
 }
 
 export interface FormField {
