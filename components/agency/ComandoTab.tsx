@@ -28,9 +28,11 @@ const ABORDADOS = ['Mensagem Enviada', 'Retomar depois', 'Fechado', 'Sem Interes
 
 const FRENTES = {
   br: { nome: 'Advocacia · WhatsApp', canal: 'WhatsApp manual · follow-ups no CRM', crm: CRM_ADV, email: false },
+  br_direct: { nome: 'Advocacia · Direct', canal: 'Instagram · envio manual', crm: CRM_ADV, email: false },
   br_email: { nome: 'Advocacia · e-mail', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_ADV, email: true },
   cd: { nome: 'Condomínio', canal: 'WhatsApp manual · textos para direct ou e-mail quando não há número', crm: CRM_CD, email: false },
-  eu: { nome: 'Portugal · brasileiros', canal: 'E-mail pelo contato@cangurudigital.com.br · até 20/dia', crm: CRM_EU, email: false },
+  eu: { nome: 'Portugal · Direct', canal: 'Instagram · envio manual', crm: CRM_EU, email: false },
+  eu_email: { nome: 'Portugal · E-mail', canal: 'Gmail Canguru BR · envio sob pedido', crm: CRM_EU, email: true },
   uk_br: { nome: 'Reino Unido · brasileiros', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_UK_BR, email: true },
   uk: { nome: 'Reino Unido · empresas locais', canal: 'Inglês pelo Zoho · cangurudigitalgroup.com', crm: CRM_UK, email: true },
   ie_br: { nome: 'Irlanda · brasileiros', canal: 'Português pelo contato@cangurudigital.com.br', crm: CRM_IE_BR, email: true },
@@ -45,6 +47,7 @@ const mk = (o: Item): Mercado => {
   if (m === 'pt') return 'eu';
   return o?.uk ? 'uk' : o?.eu ? 'eu' : o?.cd ? 'cd' : 'br';
 };
+const isDirect = (market: Mercado) => market === 'br_direct' || market === 'eu';
 const crmHref = (id: string) => `?tab=prospeccao&crm=${id}`;
 const cleanIg = (v: unknown): string => {
   const raw = String(v ?? '').trim();
@@ -83,7 +86,13 @@ const greet = (tz: string) => {
   try { h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(new Date())); } catch { /* */ }
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 };
-const mensagem = (o: Item) => (FRENTES[mk(o)].email ? (o.b || '') : o.eu ? greet('Europe/Lisbon') + (o.sal ? ', ' : '! ') + o.b : greet('America/Sao_Paulo') + ', ' + o.b);
+const mensagem = (o: Item) => {
+  const market = mk(o);
+  const body = o.b || '';
+  if (FRENTES[market].email || /^Olá(?:[,.!]|\s)/i.test(body)) return body;
+  if (market === 'eu') return greet('Europe/Lisbon') + (o.sal ? ', ' : '! ') + body;
+  return greet('America/Sao_Paulo') + ', ' + body;
+};
 const brl = (n: number) => 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR');
 const dm = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const ORD: Record<string, number> = { 'sem-tag': 0, 'sem-whatsapp': 1, pergunta: 2, 'nao-anuncia': 3 };
@@ -172,7 +181,7 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     const origem = desfazer ? 'Mensagem Enviada' : 'A Contatar';
     const mercado = mk(o);
     const telefone = '+' + String(o.p).replace(/\D/g, '');
-    const vinculada = supabase.from('agency_leads').select('id,stage').eq('crm_id', FRENTES[mercado].crm).eq('agency_id', agencyId);
+    const vinculada = supabase.from('agency_leads').select('id,stage,form_data,updated_at').eq('crm_id', FRENTES[mercado].crm).eq('agency_id', agencyId);
     if (!o.lid && mercado !== 'eu') {
       setAviso(a => ({ ...a, [o.k]: 'Lead sem vínculo no CRM. Abra o quadro para conferir.' }));
       return;
@@ -189,17 +198,24 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       return;
     }
     const at = new Date().toISOString();
+    const formData = { ...(lead.form_data || {}) };
+    if (desfazer) {
+      delete formData.prospeccao_canal_enviado;
+    } else {
+      const instagram = isDirect(mercado) || (mercado === 'cd' && !o.p && !!n.igOf(o));
+      formData.prospeccao_canal_enviado = FRENTES[mercado].email ? 'email' : instagram ? 'instagram' : 'whatsapp';
+    }
     if (lead.stage === origem) {
       const { data, error } = await supabase.from('agency_leads')
-        .update({ stage: destino, stage_entered_at: at, updated_at: at })
-        .eq('id', lead.id).eq('agency_id', agencyId).eq('stage', origem).select('id').maybeSingle();
+        .update({ stage: destino, stage_entered_at: at, updated_at: at, form_data: formData })
+        .eq('id', lead.id).eq('agency_id', agencyId).eq('stage', origem).eq('updated_at', lead.updated_at).select('id').maybeSingle();
       if (error || !data) {
         setAviso(a => ({ ...a, [o.k]: 'Não foi possível atualizar o CRM. Tente novamente.' }));
         return;
       }
     }
     if (await kvSet('fila', o.k, desfazer ? null : { at, nome: o.n })) {
-      setLeads(ls => ls.map(l => l.id === lead.id && l.stage !== destino ? { ...l, stage: destino, stage_entered_at: at } : l));
+      setLeads(ls => ls.map(l => l.id === lead.id && l.stage !== destino ? { ...l, stage: destino, stage_entered_at: at, form_data: formData } : l));
       setAviso(a => ({ ...a, [o.k]: '', _: desfazer ? 'Lead voltou para A Contatar.' : 'Lead em Mensagem Enviada.' }));
     } else {
       setAviso(a => ({ ...a, [o.k]: 'CRM atualizado. Clique novamente para salvar o registro da fila.' }));
@@ -243,12 +259,18 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     const isSentItem = (o: Item) => {
       if (enviados[o.k]) return true;
       const lead = leadOf(o);
-      return !!lead?.stage && !isToContactStageName(lead.stage);
+      if (!lead?.stage || isToContactStageName(lead.stage)) return false;
+      const market = mk(o);
+      const channel = lead.form_data?.prospeccao_canal_enviado;
+      if (isDirect(market)) return channel === 'instagram';
+      if (market === 'eu_email') return channel === 'email' || !!lead.form_data?.email_enviado_em;
+      if (market === 'br') return !channel || channel === 'whatsapp';
+      return true;
     };
     const sentAtOf = (o: Item): string | null => {
       if (enviados[o.k]?.at) return String(enviados[o.k].at);
       const lead = leadOf(o);
-      if (lead?.stage && !isToContactStageName(lead.stage)) {
+      if (lead && isSentItem(o)) {
         return lead.stage_entered_at || lead.updated_at || lead.created_at || null;
       }
       return null;
@@ -257,12 +279,29 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       const st = leadOf(o)?.stage;
       return st ? String(st) : undefined;
     };
+    const igOf = (o: Item): string => {
+      const direct = cleanIg(o.ig || o.instagram || o.instagram_url);
+      if (direct) return direct;
+      const lead = leadOf(o);
+      const fd = lead?.form_data || {};
+      const fromLead = cleanIg(fd.instagram || fd.instagram_url || fd.ig || fd.insta);
+      if (fromLead) return fromLead;
+      const metaMatch = String(o.m || '').match(/(?:^|\s)@([a-zA-Z0-9._]{2,30})(?=[\s·,;]|$)/);
+      return metaMatch ? metaMatch[1] : '';
+    };
     const pend = (m: Mercado) => fila.filter(o => {
       if (mk(o) !== m || enviados[o.k]) return false;
-      const leadPortugal = m === 'eu' ? leadsPortugal.get(String(o.p).replace(/\D/g, '')) : undefined;
-      if (leadPortugal?.form_data?.email && !leadPortugal.form_data.email_bounce) return false;
-      const etapa = leadOf(o)?.stage;
-      return !etapa || isToContactStageName(etapa);
+      const lead = leadOf(o);
+      if (isDirect(m) || m === 'eu_email') {
+        if (lead?.crm_id !== FRENTES[m].crm || lead.stage !== 'A Contatar' || !o.b) return false;
+        if (m === 'br_direct') return !!igOf(o);
+        const fd = lead.form_data || {};
+        const address = String(fd.email || '').trim().toLowerCase();
+        const eligibleEmail = !fd.email_bounce && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
+        if (m === 'eu_email') return eligibleEmail && address === o.em?.trim().toLowerCase() && !!o.s && !fd.email_thread;
+        return !eligibleEmail && !!igOf(o);
+      }
+      return !lead?.stage || isToContactStageName(lead.stage);
     });
     const porCrm = (crm: string) => {
       const c: Record<string, number> = {};
@@ -281,7 +320,7 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
         return !!at && parisDay(at) === hoje;
       }).length;
       // Para frentes 1:1 com um único CRM, somar leads movidos direto no CRM fora da fila carregada
-      if (m !== 'br' && m !== 'br_email') {
+      if (m !== 'br' && m !== 'br_email' && m !== 'eu_email' && !isDirect(m)) {
         const crmId = FRENTES[m].crm;
         leads.forEach(l => {
           if (l.crm_id !== crmId || matchedIds.has(l.id)) return;
@@ -315,16 +354,6 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     });
     const placar = kv.placar || {};
     const caixaTotal = Object.values(placar).reduce((s: number, p: any) => s + (Number(p?.caixa) || 0), 0);
-    const igOf = (o: Item): string => {
-      const direct = cleanIg(o.ig || o.instagram || o.instagram_url);
-      if (direct) return direct;
-      const lead = leadOf(o);
-      const fd = lead?.form_data || {};
-      const fromLead = cleanIg(fd.instagram || fd.instagram_url || fd.ig || fd.insta);
-      if (fromLead) return fromLead;
-      const metaMatch = String(o.m || '').match(/(?:^|\s)@([a-zA-Z0-9._]{2,30})(?=[\s·,;]|$)/);
-      return metaMatch ? metaMatch[1] : '';
-    };
     const pendTotal = MERCADOS.reduce((sum, m) => sum + pendM[m].length, 0);
     const hojeTotal = MERCADOS.reduce((sum, m) => sum + hojeM[m], 0);
     const contatadosTotal = MERCADOS.reduce((sum, m) => sum + statsM[m].contatados, 0);
@@ -463,7 +492,8 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {MERCADOS.map(m => {
             const frente = FRENTES[m];
-            const pendentes = m === 'br' || m === 'br_email' ? n.pendM[m].length : n.porCrm(frente.crm)['A Contatar'] || 0;
+            const pendentes = m === 'br' || m === 'br_email' || m === 'eu_email' || isDirect(m)
+              ? n.pendM[m].length : n.porCrm(frente.crm)['A Contatar'] || 0;
             return (
               <article key={m} className={`${card} flex flex-col gap-3 p-4`}>
                 <div>
@@ -475,7 +505,7 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
                 </p>
                 <div className="mt-auto flex flex-wrap items-center gap-3">
                   <button onClick={() => abrirFila(m)} className="rounded-xl bg-[#20364d] hover:bg-[#13284D] px-3.5 py-2 text-xs font-semibold text-white transition-colors">
-                    {m === 'eu' ? 'Ver fila de direct' : `Abrir fila (${n.pendM[m].length})`}
+                    {isDirect(m) ? 'Ver fila de direct' : `Abrir fila (${n.pendM[m].length})`}
                   </button>
                   <a href={crmHref(frente.crm)} className="text-xs font-semibold text-[#20364d] hover:underline">Abrir CRM</a>
                 </div>
@@ -580,11 +610,14 @@ const LeadCard: React.FC<{ o: Item; ig?: string; crmStage?: string; enviado: boo
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const temMsg = !!o.b;
-  const email = FRENTES[mk(o)]?.email ?? false;
+  const market = mk(o);
+  const email = FRENTES[market].email;
+  const direct = isDirect(market);
   const telefone = String(o.p || '').replace(/\D/g, '');
   const msg = temMsg ? String(mensagem(o) || '') : '';
   const igUrl = ig ? `https://instagram.com/${encodeURIComponent(ig)}` : '';
-  const hasWhatsApp = !enviado && temMsg && !email && !o.eu && !!telefone;
+  const hasWhatsApp = !enviado && temMsg && !email && !direct && !!telefone;
+  const showInstagram = (direct || market === 'cd') && !!ig;
   const podeDesfazer = !enviado || !crmStage || crmStage === 'Mensagem Enviada' || isToContactStageName(crmStage);
   const copiarMsg = () => {
     if (!msg) return;
@@ -602,7 +635,7 @@ const LeadCard: React.FC<{ o: Item; ig?: string; crmStage?: string; enviado: boo
           </div>
           <p className="text-xs text-gray-500 mt-0.5">{String(o.m || '')}{o.t && TAG[o.t] ? ` · ${TAG[o.t]}` : ''}</p>
           {o.g && <p className="text-xs text-gray-500 mt-0.5">Gancho: {String(o.g)}</p>}
-          {ig && (
+          {showInstagram && (
             <a
               href={igUrl}
               target="_blank"
@@ -628,7 +661,7 @@ const LeadCard: React.FC<{ o: Item; ig?: string; crmStage?: string; enviado: boo
         </div>
       )}
       {open && !enviado && temMsg && !email && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-gray-50 border border-gray-100 rounded-xl p-3">{msg}</pre>}
-      {!enviado && (o.eu || (o.cd && !telefone)) && !ig && (
+      {!enviado && (direct || (market === 'cd' && !telefone)) && !ig && (
         <p className="mt-3 text-sm text-gray-500">Instagram não encontrado no CRM. Confira o e-mail ou @ no CRM e copie o texto para enviar.</p>
       )}
       <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -636,7 +669,7 @@ const LeadCard: React.FC<{ o: Item; ig?: string; crmStage?: string; enviado: boo
           <a href={`https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
             className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">Abrir WhatsApp</a>
         )}
-        {!enviado && !email && ig && (
+        {!enviado && showInstagram && (
           <a
             href={igUrl}
             target="_blank"
@@ -810,7 +843,7 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
 
       {modo !== 'env' && FRENTES[modo].email ?
         <p className="text-sm text-gray-500">{FRENTES[modo].canal}. Copie destinatário, assunto e texto. Registre em “Enviado” depois de mandar.</p>
-        : modo === 'eu' ? <p className="text-sm text-gray-500">Os textos abaixo são da fila de direct. Os lotes de e-mail saem pelo contato@cangurudigital.com.br após aprovação.</p>
+        : modo !== 'env' && isDirect(modo) ? <p className="text-sm text-gray-500">Copie a mensagem e envie pelo Instagram. Depois clique em “Enviado” para atualizar o CRM.</p>
         : modo !== 'env' ? <p className="text-sm text-gray-500">Envie manualmente e clique em “Enviado” para atualizar o CRM.</p> : null}
       <div className="grid gap-3">
         {itens.length ? itens.slice(0, 80).map((o, idx) => (
