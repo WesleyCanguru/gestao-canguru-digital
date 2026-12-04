@@ -154,7 +154,7 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     const origem = desfazer ? 'Mensagem Enviada' : 'A Contatar';
     const mercado = mk(o);
     const telefone = '+' + String(o.p).replace(/\D/g, '');
-    const vinculada = supabase.from('agency_leads').select('id,stage').eq('crm_id', FRENTES[mercado].crm).eq('agency_id', agencyId);
+    const vinculada = supabase.from('agency_leads').select('id,stage,form_data,updated_at').eq('crm_id', FRENTES[mercado].crm).eq('agency_id', agencyId);
     if (!o.lid && mercado !== 'eu') {
       setAviso(a => ({ ...a, [o.k]: 'Lead sem vínculo no CRM. Abra o quadro para conferir.' }));
       return;
@@ -171,17 +171,23 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       return;
     }
     const at = new Date().toISOString();
+    const formData = { ...(lead.form_data || {}) };
+    if (desfazer) {
+      delete formData.prospeccao_canal_enviado;
+    } else {
+      formData.prospeccao_canal_enviado = FRENTES[mercado].email ? 'email' : mercado === 'eu' ? 'instagram' : 'whatsapp';
+    }
     if (lead.stage === origem) {
       const { data, error } = await supabase.from('agency_leads')
-        .update({ stage: destino, stage_entered_at: at, updated_at: at })
-        .eq('id', lead.id).eq('agency_id', agencyId).eq('stage', origem).select('id').maybeSingle();
+        .update({ stage: destino, stage_entered_at: at, updated_at: at, form_data: formData })
+        .eq('id', lead.id).eq('agency_id', agencyId).eq('stage', origem).eq('updated_at', lead.updated_at).select('id').maybeSingle();
       if (error || !data) {
         setAviso(a => ({ ...a, [o.k]: 'Não foi possível atualizar o CRM. Tente novamente.' }));
         return;
       }
     }
     if (await kvSet('fila', o.k, desfazer ? null : { at, nome: o.n })) {
-      setLeads(ls => ls.map(l => l.id === lead.id && l.stage !== destino ? { ...l, stage: destino, stage_entered_at: at } : l));
+      setLeads(ls => ls.map(l => l.id === lead.id && l.stage !== destino ? { ...l, stage: destino, stage_entered_at: at, form_data: formData } : l));
       setAviso(a => ({ ...a, [o.k]: '', _: desfazer ? 'Lead voltou para A Contatar.' : 'Lead em Mensagem Enviada.' }));
     } else {
       setAviso(a => ({ ...a, [o.k]: 'CRM atualizado. Clique novamente para salvar o registro da fila.' }));
@@ -923,7 +929,7 @@ const FollowUpsTab: React.FC<{
           {visibleDue.map(({ lead, due }) => {
             const key = `${lead.id}:${due.stageName}:${due.step}`;
             const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
-            const channels = followUpChannels(lead, text);
+            const channels = followUpChannels(lead, text, due.channel);
             return (
               <div key={key} className={`${card} p-4 flex flex-col gap-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -949,6 +955,9 @@ const FollowUpsTab: React.FC<{
                   <p className="text-xs text-gray-700 bg-sky-50 border border-sky-100 rounded-xl px-3 py-2">{String(lead.form_data.retomar_nota)}</p>
                 )}
 
+                {due.channel === 'email' && (
+                  <p className="text-xs text-gray-500">Responda na conversa do primeiro e-mail.</p>
+                )}
                 {!due.isEnd && text && (
                   <textarea
                     value={text}

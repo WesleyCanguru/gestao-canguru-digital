@@ -29,7 +29,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
       .filter((x): x is { lead: AgencyLead; due: FollowUpDue } => !!x.due);
   }, [leads, history, crm.kanban_stages]);
 
-  const hasCadence = crm.kanban_stages.some(s => s.followup);
+  const hasCadence = crm.kanban_stages.some(s => s.followup || s.email_followup);
   if (!hasCadence) return null;
 
   const dueNow = items
@@ -53,7 +53,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
   const renderItem = ({ lead, due }: { lead: AgencyLead; due: FollowUpDue }, compact = false) => {
     const key = `${lead.id}:${due.stageName}:${due.step}`;
     const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
-    const channels = text ? followUpChannels(lead, text) : [];
+    const channels = text ? followUpChannels(lead, text, due.channel) : [];
     const chip = due.status === 'atrasado'
       ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-100">atrasado {due.daysLate}d</span>
       : due.status === 'hoje'
@@ -71,6 +71,9 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
         </div>
         {due.isReturn && lead.form_data?.retomar_nota && (
           <p className="text-xs text-gray-600 bg-sky-50 border border-sky-100 rounded-xl px-3 py-2">📝 {String(lead.form_data.retomar_nota)}</p>
+        )}
+        {!compact && due.channel === 'email' && (
+          <p className="text-xs text-gray-500">Responda na conversa do primeiro e-mail.</p>
         )}
         {!compact && !due.isEnd && text && (
           <textarea
