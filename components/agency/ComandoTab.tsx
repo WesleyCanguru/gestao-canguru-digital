@@ -4,6 +4,7 @@ import {
   Clock, Flame, Wallet, ListTodo, ArrowRight, RefreshCw, ExternalLink,
 } from 'lucide-react';
 import { supabase, useAuth } from '../../lib/supabase';
+import { KANOA_AGENCY_ID, KanoaComandoTab } from './KanoaComandoTab';
 import { computeFollowUp, FollowUpDue, renderFollowUpTemplate, followUpChannels } from '../../lib/followups';
 
 /**
@@ -12,7 +13,7 @@ import { computeFollowUp, FollowUpDue, renderFollowUpTemplate, followUpChannels 
  * agency_leads e agency_lead_followups dos quadros de prospecção. Tudo com o login da Bolsa (RLS staff_all).
  */
 
-export const COMANDO_AGENCIES = [1];
+export const COMANDO_AGENCIES = [1, KANOA_AGENCY_ID];
 const CRM_ADV = 'c4a6a205-0000-4000-8000-0000000000a5';
 const CRM_EU = 'c4a6a205-0000-4000-8000-0000000000e1';
 const CRM_UK = 'c4a6a205-0000-4000-8000-0000000000e4'; // Reino Unido (nativos)
@@ -101,7 +102,13 @@ const TAG: Record<string, string> = { 'sem-tag': 'anuncia · sem tag', 'sem-what
 const card = 'bg-white rounded-2xl border border-gray-200/80 shadow-sm';
 const label = 'text-[11px] uppercase tracking-wider font-semibold text-gray-500';
 
-export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) => {
+export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = (props) => {
+  const { agencyId } = useAuth();
+  if (agencyId === KANOA_AGENCY_ID) return <KanoaComandoTab />;
+  return agencyId === 1 ? <CanguruComandoTab {...props} /> : null;
+};
+
+const CanguruComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) => {
   const { agencyId } = useAuth();
   const [aba, setAba] = useState<Aba>('painel');
   const [modoFila, setModoFila] = useState<Mercado | 'env'>('cd');
