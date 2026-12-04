@@ -37,10 +37,20 @@ const FRENTES = {
   ie: { nome: 'Irlanda · empresas locais', canal: 'Inglês pelo Zoho · cangurudigitalgroup.com', crm: CRM_IE, email: true },
 } as const;
 type Mercado = keyof typeof FRENTES;
-type Item = { k: string; n: string; m: string; g?: string; p: string; b?: string; t?: string; eu?: number; uk?: number; cd?: number; em?: string; s?: string; lid?: string; sal?: string; r?: number; o?: number; mercado?: Mercado };
+type Item = { k: string; n: string; m: string; g?: string; p: string; b?: string; t?: string; eu?: number; uk?: number; cd?: number; em?: string; s?: string; lid?: string; sal?: string; r?: number; o?: number; mercado?: Mercado; ig?: string; instagram?: string; instagram_url?: string };
 const MERCADOS = Object.keys(FRENTES) as Mercado[];
 const mk = (o: Item): Mercado => o.mercado || (o.uk ? 'uk' : o.eu ? 'eu' : o.cd ? 'cd' : 'br');
 const crmHref = (id: string) => `?tab=prospeccao&crm=${id}`;
+const cleanIg = (v: unknown): string => {
+  const raw = String(v ?? '').trim();
+  if (!raw) return '';
+  const cleaned = raw
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '')
+    .replace(/^@+/, '')
+    .split(/[/?#\s]/)[0]
+    .trim();
+  return /^[a-zA-Z0-9._]{2,30}$/.test(cleaned) ? cleaned : '';
+};
 type Kv = Record<string, any>;
 type Aba = 'painel' | 'fila' | 'followups' | 'roteiros' | 'placar';
 
@@ -202,11 +212,45 @@ export const ComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
     });
     const placar = kv.placar || {};
     const caixaTotal = Object.values(placar).reduce((s: number, p: any) => s + (Number(p?.caixa) || 0), 0);
+    const leadsById = new Map(leads.map(l => [l.id, l]));
+    const normStr = (s: unknown) => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const leadsByCrm = new Map<string, { byPhone: Map<string, any>; byEmail: Map<string, any>; byName: Map<string, any> }>();
+    CRMS.forEach(crmId => leadsByCrm.set(crmId, { byPhone: new Map(), byEmail: new Map(), byName: new Map() }));
+    leads.forEach(l => {
+      const bucket = leadsByCrm.get(l.crm_id);
+      if (!bucket) return;
+      const fd = l.form_data || {};
+      [fd.whatsapp, fd.telefone, fd.phone, fd.celular].forEach(val => {
+        const digits = String(val ?? '').replace(/\D/g, '');
+        if (digits.length >= 8 && !bucket.byPhone.has(digits)) bucket.byPhone.set(digits, l);
+      });
+      const em = String(fd.email ?? '').trim().toLowerCase();
+      if (em && !bucket.byEmail.has(em)) bucket.byEmail.set(em, l);
+      const nm = normStr(l.name);
+      if (nm && !bucket.byName.has(nm)) bucket.byName.set(nm, l);
+    });
+    const igOf = (o: Item): string => {
+      const direct = cleanIg(o.ig || o.instagram || o.instagram_url);
+      if (direct) return direct;
+      const crmId = FRENTES[mk(o)].crm;
+      const bucket = leadsByCrm.get(crmId);
+      const tel = String(o.p || '').replace(/\D/g, '');
+      const em = String(o.em || '').trim().toLowerCase();
+      const lead = (o.lid && leadsById.get(o.lid))
+        || (tel.length >= 8 ? bucket?.byPhone.get(tel) : undefined)
+        || (em ? bucket?.byEmail.get(em) : undefined)
+        || bucket?.byName.get(normStr(o.n));
+      const fd = lead?.form_data || {};
+      const fromLead = cleanIg(fd.instagram || fd.instagram_url || fd.ig || fd.insta);
+      if (fromLead) return fromLead;
+      const metaMatch = String(o.m || '').match(/(?:^|\s)@([a-zA-Z0-9._]{2,30})(?=[\s·,;]|$)/);
+      return metaMatch ? metaMatch[1] : '';
+    };
     const pendM = Object.fromEntries(MERCADOS.map(m => [m, pend(m)])) as Record<Mercado, Item[]>;
     const hojeM = Object.fromEntries(MERCADOS.map(m => [m, hojeDe(m)])) as Record<Mercado, number>;
     const pendTotal = MERCADOS.reduce((sum, m) => sum + pendM[m].length, 0);
     const hojeTotal = MERCADOS.reduce((sum, m) => sum + hojeM[m], 0);
-    return { pendM, hojeM, pendTotal, hojeTotal, porCrm, pendBR: pendM.br, pendEU: pendM.eu, pendUK: pendM.uk, hojeBR: hojeM.br, hojeEU: hojeM.eu, hojeUK: hojeM.uk, adv: porCrm(CRM_ADV), cd: porCrm(CRM_CD), eu: porCrm(CRM_EU), uk: porCrm(CRM_UK), pendCD: pendM.cd, hojeCD: hojeM.cd, fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
+    return { pendM, hojeM, pendTotal, hojeTotal, porCrm, igOf, pendBR: pendM.br, pendEU: pendM.eu, pendUK: pendM.uk, hojeBR: hojeM.br, hojeEU: hojeM.eu, hojeUK: hojeM.uk, adv: porCrm(CRM_ADV), cd: porCrm(CRM_CD), eu: porCrm(CRM_EU), uk: porCrm(CRM_UK), pendCD: pendM.cd, hojeCD: hojeM.cd, fu, caixaTotal, caixaHoje: Number(placar[hoje]?.caixa) || 0 };
   }, [fila, enviados, leads, crms, hist, kv.placar, hoje]);
 
   const meta = { valor: Number(kv.config?.meta?.valor) || 20000, ate: kv.config?.meta?.ate || '2026-12-11' };
@@ -326,7 +370,7 @@ const Painel: React.FC<any> = ({ n, kv, hoje, meta, leads, marcar, aviso, kvSet,
             </div>
             <Seg valor={mercado} set={setMercado} opcoes={MERCADOS.map(m => [m, `${FRENTES[m].nome} · ${n.pendM[m].length}`] as [string, string])} />
           </div>
-          {prox ? <LeadCard key={prox.k} o={prox} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
+          {prox ? <LeadCard key={prox.k} o={prox} ig={n.igOf(prox)} enviado={false} marcar={marcar} aviso={aviso[prox.k]} aberto /> :
             <p className="text-sm text-gray-500">Nenhuma mensagem pendente nesta frente.</p>}
           {lista.length > 1 && (
             <button onClick={() => abrirFila(mercado)} className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#20364d] hover:underline">
@@ -451,7 +495,7 @@ const Seg: React.FC<{ valor: string; set: (v: any) => void; opcoes: [string, str
 
 const ordenar = (l: Item[]) => [...l].sort((a, b) => ((a.r || 1) - (b.r || 1)) || ((a.o || 0) - (b.o || 0)) || ((ORD[a.t || ''] || 0) - (ORD[b.t || ''] || 0)));
 
-const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void; aviso?: string; aberto?: boolean }> = ({ o, enviado, marcar, aviso, aberto }) => {
+const LeadCard: React.FC<{ o: Item; ig?: string; enviado: boolean; marcar: (o: Item) => void; aviso?: string; aberto?: boolean }> = ({ o, ig, enviado, marcar, aviso, aberto }) => {
   const [open, setOpen] = useState(!!aberto);
   const [copiado, setCopiado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -459,6 +503,12 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
   const email = FRENTES[mk(o)].email;
   const telefone = String(o.p || '').replace(/\D/g, '');
   const msg = temMsg ? mensagem(o) : '';
+  const igUrl = ig ? `https://instagram.com/${encodeURIComponent(ig)}` : '';
+  const hasWhatsApp = !enviado && temMsg && !email && !o.eu && !!telefone;
+  const copiarMsg = () => {
+    if (!msg) return;
+    navigator.clipboard?.writeText(msg).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); });
+  };
   return (
     <div className={`rounded-2xl border p-4 ${enviado ? 'bg-emerald-50/60 border-emerald-100' : 'bg-white border-gray-200/80'}`}>
       <div className="flex items-start justify-between gap-3">
@@ -466,6 +516,16 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
           {!aberto && <p className="font-bold text-gray-900">{o.n}</p>}
           <p className="text-xs text-gray-500 mt-0.5">{o.m}{o.t && TAG[o.t] ? ` · ${TAG[o.t]}` : ''}</p>
           {o.g && <p className="text-xs text-gray-500 mt-0.5">Gancho: {o.g}</p>}
+          {ig && (
+            <a
+              href={igUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#20364d] hover:underline mt-1"
+            >
+              instagram.com/{ig} <ExternalLink size={11} />
+            </a>
+          )}
         </div>
         {!aberto && !enviado && temMsg && (
           <button onClick={() => setOpen(!open)} aria-expanded={open} className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900" aria-label="Ver mensagem">
@@ -482,14 +542,29 @@ const LeadCard: React.FC<{ o: Item; enviado: boolean; marcar: (o: Item) => void;
         </div>
       )}
       {open && !enviado && temMsg && !email && <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-gray-800 bg-gray-50 border border-gray-100 rounded-xl p-3">{msg}</pre>}
-      {!enviado && (o.eu || (o.cd && !telefone)) && <p className="mt-3 text-sm text-gray-500">Confira o Instagram ou e-mail no CRM e copie o texto para enviar.</p>}
+      {!enviado && (o.eu || (o.cd && !telefone)) && !ig && (
+        <p className="mt-3 text-sm text-gray-500">Instagram não encontrado no CRM. Confira o e-mail ou @ no CRM e copie o texto para enviar.</p>
+      )}
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        {!enviado && temMsg && !email && !o.eu && telefone && (
+        {hasWhatsApp && (
           <a href={`https://wa.me/${telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
             className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">Abrir WhatsApp</a>
         )}
+        {!enviado && !email && ig && (
+          <a
+            href={igUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={copiarMsg}
+            className={hasWhatsApp
+              ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors'
+              : 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#20364d] text-white text-xs font-semibold hover:bg-[#13284D] transition-colors'}
+          >
+            Abrir Instagram <ExternalLink size={12} />
+          </a>
+        )}
         {!enviado && temMsg && !email && (
-          <button onClick={() => { navigator.clipboard?.writeText(msg).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); }); }}
+          <button onClick={copiarMsg}
             className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-1.5">
             {copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? 'Copiado' : 'Copiar'}
           </button>
@@ -606,7 +681,7 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
         : modo === 'eu' ? <p className="text-sm text-gray-500">Os textos abaixo são da fila de direct. Os lotes de e-mail saem pelo contato@cangurudigital.com.br após aprovação.</p>
         : modo !== 'env' ? <p className="text-sm text-gray-500">Envie manualmente e clique em “Enviado” para atualizar o CRM.</p> : null}
       <div className="grid gap-3">
-        {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
+        {itens.length ? itens.slice(0, 80).map(o => <LeadCard key={o.k} o={o} ig={n.igOf(o)} enviado={!!enviados[o.k]} marcar={marcar} aviso={aviso[o.k]} />)
           : <p className={`${card} p-8 text-center text-sm text-gray-500`}>{modo === 'env' ? 'Nenhum enviado ainda.' : 'Nada pendente aqui.'}</p>}
         {itens.length > 80 && <p className="text-xs text-gray-500 text-center">Mostrando 80 de {itens.length}. Use a busca para achar outro.</p>}
       </div>

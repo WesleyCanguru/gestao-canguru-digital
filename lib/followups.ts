@@ -29,7 +29,7 @@ export const leadWhatsappNumber = (lead: AgencyLead): string | null => {
 };
 
 const cleanHandle = (v: unknown) => String(v ?? '').trim()
-  .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+  .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@+/, '').split(/[/?#\s]/)[0];
 
 const withHttp = (v: unknown) => {
   const s = String(v ?? '').trim();
@@ -50,8 +50,8 @@ export const followUpChannels = (lead: AgencyLead, text: string): FollowUpChanne
   const out: FollowUpChannel[] = [];
   const wa = whatsappLink(lead, text);
   if (wa) out.push({ key: 'whatsapp', label: 'Abrir WhatsApp', href: wa, preferred: canal.includes('whatsapp') });
-  const ig = cleanHandle(fd.instagram);
-  if (ig) out.push({ key: 'instagram', label: 'Abrir Direct', href: `https://ig.me/m/${encodeURIComponent(ig)}`, preferred: canal.includes('instagram') });
+  const ig = cleanHandle(fd.instagram || fd.instagram_url);
+  if (ig && /^[a-zA-Z0-9._]{2,30}$/.test(ig)) out.push({ key: 'instagram', label: 'Abrir Instagram', href: `https://instagram.com/${encodeURIComponent(ig)}`, preferred: canal.includes('instagram') });
   const email = String(fd.email || '').trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out.push({ key: 'email', label: 'Abrir e-mail', href: `mailto:${email}?body=${encodeURIComponent(text)}`, preferred: canal.includes('mail') });
   const fb = withHttp(fd.facebook);
