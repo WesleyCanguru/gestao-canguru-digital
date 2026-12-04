@@ -44,13 +44,18 @@ export type FollowUpChannel = { key: 'whatsapp' | 'instagram' | 'email' | 'faceb
  * ("Instagram (Direct)", "E-mail", "WhatsApp", "Facebook (Messenger)", "Diretório ...") vem primeiro e destacado.
  * Instagram e Facebook não aceitam texto pronto no link: a mensagem é copiada antes de abrir.
  */
-export const followUpChannels = (lead: AgencyLead, text: string, channel?: 'email'): FollowUpChannel[] => {
+export const followUpChannels = (lead: AgencyLead, text: string, channel?: 'email' | 'instagram'): FollowUpChannel[] => {
   const fd = lead.form_data || {};
   if (channel === 'email') {
     const thread = String(fd.email_thread || '');
     return /^[a-f0-9]+$/i.test(thread)
       ? [{ key: 'email', label: 'Abrir conversa no Gmail', href: `https://mail.google.com/mail/u/0/#all/${thread}`, preferred: true }]
       : [];
+  }
+  if (channel === 'instagram') {
+    const handle = cleanHandle(fd.instagram || fd.instagram_url || fd.ig || fd.insta);
+    if (!/^[a-zA-Z0-9._]{2,30}$/.test(handle)) return [];
+    return [{ key: 'instagram', label: 'Abrir Instagram', href: `https://instagram.com/${encodeURIComponent(handle)}`, preferred: true }];
   }
   const canal = String(fd.canal || '').toLowerCase();
   const out: FollowUpChannel[] = [];
