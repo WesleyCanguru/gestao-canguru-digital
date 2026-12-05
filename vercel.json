@@ -17,6 +17,10 @@
       "destination": "/paginas/advocacia.html"
     },
     {
+      "source": "/portugal",
+      "destination": "/paginas/portugal.html"
+    },
+    {
       "source": "/g/:slug",
       "destination": "/api/share?path=g/:slug"
     },

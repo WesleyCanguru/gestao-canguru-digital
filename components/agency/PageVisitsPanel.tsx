@@ -9,6 +9,7 @@ import { geoLabel } from '../../lib/geo';
  *  Uma página por nicho. Página nova: duplicar o HTML e acrescentar o slug aqui E em PAGES da função page-track. */
 export const PAGES: Record<string, { agency: number; path: string; label: string; niche: string }> = {
   advocacia: { agency: 1, path: '/advocacia', label: 'Como trabalhamos (advocacia)', niche: 'Advocacia' },
+  portugal: { agency: 1, path: '/portugal', label: 'Google em 5 Dias', niche: 'Portugal' },
 };
 export const pagesForAgency = (agencyId?: number | null) => Object.entries(PAGES).filter(([, p]) => p.agency === agencyId);
 
