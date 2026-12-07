@@ -18,6 +18,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const PAGES: Record<string, { agency: number; label: string }> = {
   advocacia: { agency: 1, label: "Como trabalhamos (advocacia)" },
   portugal: { agency: 1, label: "Google em 5 Dias (Portugal)" },
+  "reino-unido": { agency: 1, label: "Google em 5 Dias (Reino Unido)" },
 };
 
 const clip = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);

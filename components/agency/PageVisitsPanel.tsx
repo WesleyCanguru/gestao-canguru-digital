@@ -10,6 +10,7 @@ import { geoLabel } from '../../lib/geo';
 export const PAGES: Record<string, { agency: number; path: string; label: string; niche: string }> = {
   advocacia: { agency: 1, path: '/advocacia', label: 'Como trabalhamos (advocacia)', niche: 'Advocacia' },
   portugal: { agency: 1, path: '/portugal', label: 'Google em 5 Dias', niche: 'Portugal' },
+  'reino-unido': { agency: 1, path: '/reino-unido', label: 'Google em 5 Dias', niche: 'Reino Unido' },
 };
 export const pagesForAgency = (agencyId?: number | null) => Object.entries(PAGES).filter(([, p]) => p.agency === agencyId);
 

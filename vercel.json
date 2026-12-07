@@ -21,6 +21,10 @@
       "destination": "/paginas/portugal.html"
     },
     {
+      "source": "/reino-unido",
+      "destination": "/paginas/reino-unido.html"
+    },
+    {
       "source": "/g/:slug",
       "destination": "/api/share?path=g/:slug"
     },
