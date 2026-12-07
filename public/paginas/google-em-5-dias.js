@@ -36,7 +36,7 @@
     document.getElementById("hello").textContent = noTrack ? "Prévia (sem rastreio)" : "Olá, " + first + ".";
     var wa = document.getElementById("cta-wa");
     var intro = noTrack ? "Olá, Wesley!" : "Olá, Wesley! Aqui é " + me.name + ".";
-    wa.href = "https://wa.me/5511994075149?text=" + encodeURIComponent(intro + " Vi a apresentação do Google em 5 Dias " + market + " e quero conversar sobre anunciar meu serviço.");
+    wa.href = "https://wa.me/5511994075149?text=" + encodeURIComponent(intro + " Vi a apresentação do Anúncios em 5 Dias " + market + " e quero conversar sobre anunciar meu serviço.");
     wa.addEventListener("click", function () { send({ event: "whatsapp_click" }); });
     var site = document.getElementById("site-link");
     if (site) site.addEventListener("click", function () { send({ event: "site_click" }); });
