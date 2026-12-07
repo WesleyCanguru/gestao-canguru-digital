@@ -52,7 +52,7 @@ export const FollowUpPanel: React.FC<FollowUpPanelProps> = ({ crm, leads, histor
 
   const renderItem = ({ lead, due }: { lead: AgencyLead; due: FollowUpDue }, compact = false) => {
     const key = `${lead.id}:${due.stageName}:${due.step}`;
-    const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
+    const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead, new Date(), due) : '');
     const channels = text ? followUpChannels(lead, text, due.channel) : [];
     const chip = due.status === 'atrasado'
       ? <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-100">atrasado {due.daysLate}d</span>

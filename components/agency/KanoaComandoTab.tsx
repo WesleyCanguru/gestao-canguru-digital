@@ -253,7 +253,7 @@ function BoardQueue({ crm }: { crm: Board }) {
             </button>
             <p className="mt-1 text-sm text-slate-600">Use a conversa original. O CRM reúne a cadência dos demais canais e dos contatos anteriores.</p>
             {openFollowups && next.map(({ lead, due }) => {
-              const body = renderFollowUpTemplate(due.template, lead);
+              const body = renderFollowUpTemplate(due.template, lead, new Date(), due);
               return <details key={lead.id} className={`mt-3 ${card}`}>
                 <summary className="cursor-pointer text-sm font-semibold">{lead.name} · {due.label}</summary>
                 <p className="my-3 whitespace-pre-wrap break-words text-sm">{body}</p>

@@ -1533,10 +1533,10 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                 <input type="date" value={returnDate} onChange={e => setReturnDate(e.target.value)} className="mt-1 w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm" />
               </label>
               <label className="block text-sm font-semibold text-gray-700">
-                Nota (motivo e o que combinar na volta)
-                <textarea value={returnNote} onChange={e => setReturnNote(e.target.value)} rows={3} placeholder="Ex.: não investe agora · recebeu dica da tag em 25/11 · perguntar se instalou" className="mt-1 w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm" />
+                Assunto da retomada (entra na mensagem ao cliente)
+                <textarea value={returnNote} onChange={e => setReturnNote(e.target.value)} rows={3} placeholder="Ex.: o botão de WhatsApp na página inicial do escritório" className="mt-1 w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm" />
               </label>
-              <p className="text-xs text-gray-500">Na data, o lead aparece em "Follow-ups de hoje" com a nota.</p>
+              <p className="text-xs text-gray-500">Escreva como o cliente vai ler: o texto entra no lugar de {'{nota}'} na mensagem de retomada. Motivo, histórico e combinados internos vão nas observações do lead.</p>
             </div>
             <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-2">
               <button onClick={() => setReturnModal({ isOpen: false, lead: null, newStage: '' })} className="px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">Cancelar</button>

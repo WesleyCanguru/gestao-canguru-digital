@@ -1043,7 +1043,7 @@ const FollowUpsTab: React.FC<{
         <div className="grid gap-3 lg:grid-cols-2">
           {visibleDue.map(({ lead, due }) => {
             const key = `${lead.id}:${due.stageName}:${due.step}`;
-            const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead) : '');
+            const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead, new Date(), due) : '');
             const channels = followUpChannels(lead, text);
             return (
               <div key={key} className={`${card} p-4 flex flex-col gap-3`}>
