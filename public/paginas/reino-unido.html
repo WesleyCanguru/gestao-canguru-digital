@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Google em 5 Dias | Reino Unido · Canguru Digital</title>
+<meta name="description" content="Campanha de pesquisa no Google em até 5 dias úteis e 30 dias de ajustes. Oferta de entrada de £490 para empresas no Reino Unido.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Google em 5 Dias | Reino Unido">
+<meta property="og:description" content="Comece o ano com sua campanha no Google no ar. £490 em pagamento único.">
+<meta property="og:site_name" content="Canguru Digital">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Página comercial com portão de nome. Rastreio em supabase/functions/page-track (tabela page_visits): open, read_time, whatsapp_click e site_click.
+   ?preview no link marca o aparelho como "não rastrear" (para o Wesley conferir sem gerar aviso). */
+:root {
+  --bg: #F5F7FB; --paper: #FFFFFF; --ink: #13284D; --muted: #56647C; --line: #DCE3EE;
+  --brand: #456DA1; --brand-soft: #E9EFF8; --gold: #9A6A22; --ok: #1F7A4D; --wa: #15803D;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px 96px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.brand picture, .foot-logo { display: block; line-height: 0; }
+.foot-logo { margin: 0 auto 12px; width: max-content; }
+.brand span { font-size: 13px; color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); margin-top: 36px; letter-spacing: -.01em; }
+h2 { font-size: clamp(22px, 4vw, 28px); margin-bottom: 14px; }
+h3 { font-size: 18px; font-family: var(--body); font-weight: 700; }
+.lede { font-size: 18px; color: var(--muted); margin: 16px 0 0; max-width: 620px; }
+.hello { font-size: 15px; color: var(--brand); font-weight: 600; margin: 28px 0 0; }
+section { margin-top: 56px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.list li { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.list li b { display: block; margin-bottom: 2px; }
+.list li span { color: var(--muted); font-size: 15px; }
+.grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.card .n { font-family: var(--display); font-size: 15px; color: var(--brand); font-weight: 600; }
+.card h3 { margin: 4px 0 6px; }
+.card p { color: var(--muted); font-size: 15px; margin: 0; }
+.case { background: var(--brand-soft); border-radius: 18px; padding: 24px 20px; }
+.stats { display: grid; gap: 12px; grid-template-columns: 1fr; margin: 18px 0 14px; }
+@media (min-width: 560px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+.stat { background: var(--paper); border-radius: 14px; padding: 14px 16px; }
+.stat strong { display: block; font-family: var(--display); font-size: 28px; line-height: 1.1; }
+.stat span { font-size: 14px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.steps li { counter-increment: s; position: relative; padding-left: 48px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: var(--paper); font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+.steps li b { display: block; }
+.steps li span { color: var(--muted); font-size: 15px; }
+.price { border: 1px dashed var(--line); border-radius: 16px; padding: 20px; background: var(--paper); }
+.cta { margin-top: 56px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 20px; text-align: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--wa); color: #fff; font-weight: 700; text-decoration: none; padding: 14px 22px; border-radius: 12px; font-size: 16px; min-height: 48px; border: 0; cursor: pointer; font-family: inherit; }
+.btn:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sig { margin-top: 18px; font-size: 14px; color: var(--muted); }
+footer { margin-top: 40px; font-size: 13px; color: var(--muted); text-align: center; }
+
+/* Portão de nome */
+.gate { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.gate[hidden] { display: none; }
+.gate-box { width: 100%; max-width: 420px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px; }
+.gate-box b.k { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); }
+.gate-box h2 { margin: 16px 0 6px; }
+.gate-logo { display: block; line-height: 0; }
+.gate-box p { color: var(--muted); font-size: 15px; }
+.gate-box label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+.gate-box input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.gate-box .btn { width: 100%; margin-top: 14px; background: var(--brand); }
+.gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
+body.locked main { visibility: hidden; }
+
+.feature-price { margin: 20px 0 0; color: var(--ink); font-size: 19px; }
+.feature-price strong { color: var(--brand); font-size: 24px; }
+.contact-options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.contact-options a[href^="mailto:"] { color: var(--brand); font-weight: 600; overflow-wrap: anywhere; }
+</style>
+<script src="/paginas/reino-unido.js" defer></script>
+</head>
+<body class="locked">
+
+<div class="gate" id="gate" hidden>
+  <form class="gate-box" id="gate-form" autocomplete="on">
+    <picture class="gate-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:44px;width:auto"></picture>
+    <h2>Como podemos chamar você?</h2>
+    <p>Informe seu nome para ver a oferta. Registramos o nome e as interações nesta página para acompanhar a apresentação.</p>
+    <label for="gate-name">Seu nome</label>
+    <input id="gate-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Ex.: Ana">
+    <div class="err" id="gate-err" role="alert"></div>
+    <button class="btn" type="submit">Ver a página</button>
+  </form>
+</div>
+
+<main class="wrap">
+  <div class="brand"><picture class="top-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:52px;width:auto"></picture><span>Canguru Digital · Reino Unido</span></div>
+
+
+
+  <p class="hello" id="hello"></p>
+  <h1>Comece o ano com sua campanha no Google no ar</h1>
+  <p class="lede">Com o <strong>Google em 5 Dias</strong>, sua empresa anuncia nas buscas pelos serviços que quer priorizar no Reino Unido. Colocamos a campanha no ar em até cinco dias úteis após receber os acessos e acompanhamos os primeiros 30 dias.</p>
+  <p class="feature-price"><strong>£490</strong> em pagamento único</p>
+
+  <section aria-labelledby="incluido">
+    <h2 id="incluido">O que fazemos nos primeiros 30 dias</h2>
+    <div class="grid">
+      <div class="card"><h3>Revisamos seu perfil no Google</h3><p>Conferimos categorias, serviços, horários e formas de contato no Google Maps.</p></div>
+      <div class="card"><h3>Montamos sua campanha de pesquisa</h3><p>Definimos com você o serviço a anunciar, a área atendida e as buscas mais relevantes para a campanha.</p></div>
+      <div class="card"><h3>Configuramos a medição de contatos</h3><p>Registramos as ações que seu site permite medir, como envios de formulário e cliques para entrar em contato.</p></div>
+      <div class="card"><h3>Ajustamos a campanha após o lançamento</h3><p>Ao longo de 30 dias, acompanhamos o investimento, as buscas que acionam os anúncios e as ações de contato registradas.</p></div>
+    </div>
+  </section>
+
+  <section class="case" aria-labelledby="decisao">
+    <h2 id="decisao">Ao fim do mês, decida com os dados em mãos</h2>
+    <p>Revisamos juntos quanto foi investido e que ações os anúncios geraram. A partir desses dados, você decide se faz sentido seguir com a gestão mensal.</p>
+  </section>
+
+  <section class="price" aria-labelledby="investimento">
+    <h2 id="investimento">Investimento e prazo</h2>
+    <p><strong>£490 pelo pacote inicial.</strong> Você define a verba dos anúncios com a gente e paga esse valor diretamente ao Google.</p>
+    <p class="muted">Se a campanha não estiver no ar em até cinco dias úteis após o recebimento dos acessos necessários, devolvemos 100% do valor do pacote.</p>
+  </section>
+
+  <div class="cta">
+    <h2>Qual serviço você quer anunciar primeiro?</h2>
+    <p class="muted">Fale com Wesley para alinhar o serviço, a região e a verba inicial.</p>
+    <div class="contact-options">
+      <a class="btn" id="cta-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Falar com Wesley no WhatsApp</a>
+      <a href="mailto:contato@cangurudigital.com.br?subject=Google%20em%205%20Dias%20%7C%20Reino%20Unido">contato@cangurudigital.com.br</a>
+    </div>
+    <p class="sig"><a id="site-link" href="https://www.cangurudigital.com.br/" target="_blank" rel="noopener" style="color:var(--brand)">cangurudigital.com.br</a></p>
+  </div>
+  <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture>Canguru Digital</footer>
+</main>
+</body>
+</html>
