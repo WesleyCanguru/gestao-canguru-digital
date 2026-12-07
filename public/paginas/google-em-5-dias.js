@@ -1,5 +1,6 @@
 (function () {
-  var PAGE = "reino-unido";
+  var page = document.body.dataset.page;
+  var market = document.body.dataset.market;
   var API = "https://wtzphiyybitcucwkfpgv.supabase.co/functions/v1/page-track";
   var KEY = "cg-page-visitor";
 
@@ -20,7 +21,7 @@
 
   function send(payload) {
     if (noTrack || !me) return;
-    payload.page = PAGE; payload.visitor = me.id; payload.session = session; payload.name = me.name;
+    payload.page = page; payload.visitor = me.id; payload.session = session; payload.name = me.name;
     try {
       fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload), keepalive: true }).catch(function () {});
     } catch (e) {}
@@ -32,10 +33,10 @@
     document.body.classList.remove("locked");
     document.getElementById("gate").hidden = true;
     var first = me.name.split(/\s+/).slice(0, 2).join(" ");
-    document.getElementById("hello").textContent = noTrack ? "Prévia (sem rastreio)" : "Olá, " + first + ". Conheça a oferta Google em 5 Dias.";
+    document.getElementById("hello").textContent = noTrack ? "Prévia (sem rastreio)" : "Olá, " + first + ".";
     var wa = document.getElementById("cta-wa");
     var intro = noTrack ? "Olá, Wesley!" : "Olá, Wesley! Aqui é " + me.name + ".";
-    wa.href = "https://wa.me/5511994075149?text=" + encodeURIComponent(intro + " Vi a oferta Google em 5 Dias para o Reino Unido e gostaria de conversar.");
+    wa.href = "https://wa.me/5511994075149?text=" + encodeURIComponent(intro + " Vi a apresentação do Google em 5 Dias " + market + " e quero conversar sobre anunciar meu serviço.");
     wa.addEventListener("click", function () { send({ event: "whatsapp_click" }); });
     var site = document.getElementById("site-link");
     if (site) site.addEventListener("click", function () { send({ event: "site_click" }); });

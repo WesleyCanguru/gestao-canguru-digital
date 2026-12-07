@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Google em 5 Dias para Portugal · Canguru Digital</title>
-<meta name="description" content="Perfil da Empresa no Google, campanha de pesquisa e 30 dias de ajustes para negócios em Portugal.">
+<title>Google em 5 Dias | Portugal · Canguru Digital</title>
+<meta name="description" content="Campanha de pesquisa no Google em até 5 dias úteis e 30 dias de acompanhamento. €490 em pagamento único para empresas em Portugal.">
 <meta name="robots" content="noindex, nofollow">
-<meta property="og:title" content="Google em 5 Dias para Portugal">
-<meta property="og:description" content="Prepare a sua campanha de pesquisa no Google com a Canguru Digital.">
+<meta property="og:title" content="Google em 5 Dias | Portugal">
+<meta property="og:description" content="Vire o ano com sua campanha no Google no ar. €490 em pagamento único.">
 <meta property="og:site_name" content="Canguru Digital">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Página comercial com portão de nome. Rastreio em supabase/functions/page-track (tabela page_visits): open, read_time, whatsapp_click e site_click.
-   ?preview no link marca o aparelho como "não rastrear" (para o Wesley conferir sem gerar aviso). */
+/* Página comercial com acesso por nome. ?preview abre a página sem registrar a visita. */
 :root {
   --bg: #F5F7FB; --paper: #FFFFFF; --ink: #13284D; --muted: #56647C; --line: #DCE3EE;
   --brand: #456DA1; --brand-soft: #E9EFF8; --gold: #9A6A22; --ok: #1F7A4D; --wa: #15803D;
@@ -66,7 +65,7 @@ p { margin: 0 0 12px; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: var(--paper); font-weight: 700; display: grid; place-items: center; font-size: 15px; }
 .steps li b { display: block; }
 .steps li span { color: var(--muted); font-size: 15px; }
-.price { border: 1px dashed var(--line); border-radius: 16px; padding: 20px; background: var(--paper); }
+.price { margin-top: 24px; border: 1px dashed var(--line); border-radius: 16px; padding: 20px; background: var(--paper); }
 .cta { margin-top: 56px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 20px; text-align: center; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--wa); color: #fff; font-weight: 700; text-decoration: none; padding: 14px 22px; border-radius: 12px; font-size: 16px; min-height: 48px; border: 0; cursor: pointer; font-family: inherit; }
 .btn:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
@@ -86,16 +85,21 @@ footer { margin-top: 40px; font-size: 13px; color: var(--muted); text-align: cen
 .gate-box .btn { width: 100%; margin-top: 14px; background: var(--brand); }
 .gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
 body.locked main { visibility: hidden; }
+
+.feature-price { margin: 0 0 8px; color: var(--ink); font-size: 19px; }
+.feature-price strong { color: var(--brand); font-size: 24px; }
+.contact-options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.contact-options a[href^="mailto:"] { color: var(--brand); font-weight: 600; overflow-wrap: anywhere; }
 </style>
-<script src="/paginas/portugal.js" defer></script>
+<script src="/paginas/google-em-5-dias.js" defer></script>
 </head>
-<body class="locked">
+<body class="locked" data-page="portugal" data-market="em Portugal">
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gate-form" autocomplete="on">
     <picture class="gate-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:44px;width:auto"></picture>
     <h2>Como podemos chamar você?</h2>
-    <p>Informe seu nome para ver a oferta. Registamos o nome e as interações nesta página para acompanhar a apresentação.</p>
+    <p>Informe seu nome para ver a apresentação. Registramos seu nome e as interações nesta página para acompanhar a visita.</p>
     <label for="gate-name">Seu nome</label>
     <input id="gate-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Ex.: Ana">
     <div class="err" id="gate-err" role="alert"></div>
@@ -106,40 +110,38 @@ body.locked main { visibility: hidden; }
 <main class="wrap">
   <div class="brand"><picture class="top-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:52px;width:auto"></picture><span>Canguru Digital · Portugal</span></div>
 
-
   <p class="hello" id="hello"></p>
-  <h1>Google em 5 Dias</h1>
-  <p class="lede">Apareça quando alguém procurar pelos seus serviços na região. A Canguru Digital revê o seu perfil no Google Maps, prepara uma campanha de pesquisa e acompanha os contactos que chegam pelos anúncios.</p>
+  <h1>Vire o ano com sua campanha no Google no ar</h1>
+  <p class="lede">Estou buscando empresas de serviços em Portugal que queiram aparecer quando alguém procura pelo que elas oferecem. A ideia é virar o ano com os anúncios já rodando para gerar pedidos de orçamento e oportunidades de venda.</p>
+
+  <section class="price" aria-label="Investimento e garantia">
+    <p class="feature-price"><strong>€490</strong> em pagamento único</p>
+    <p>Montamos sua campanha e acompanhamos os primeiros 30 dias após o lançamento. A verba de anúncios é definida com você e paga diretamente ao Google.</p>
+    <p><strong>Se sua campanha não estiver no ar em até 5 dias úteis após recebermos os acessos necessários, devolvemos 100% do valor do pacote.</strong></p>
+  </section>
 
   <section aria-labelledby="incluido">
     <h2 id="incluido">O que está incluído</h2>
     <div class="grid">
-      <div class="card"><h3>Perfil no Google Maps</h3><p>Revemos categorias, serviços, horários e formas de contacto para facilitar a próxima marcação.</p></div>
-      <div class="card"><h3>Campanha de pesquisa</h3><p>Escolhemos com você os serviços a divulgar e as zonas a abranger. Os anúncios são preparados para as pesquisas ligadas a esses serviços.</p></div>
-      <div class="card"><h3>Medição de contactos</h3><p>Configuramos o registo das ações disponíveis no seu percurso de marcação, como cliques no WhatsApp ou envios de formulário.</p></div>
-      <div class="card"><h3>30 dias de ajustes</h3><p>Após o lançamento, acompanhamos as pesquisas, o investimento e os contactos medidos para ajustar a campanha.</p></div>
+      <div class="card"><h3>Revisamos seu perfil no Google</h3><p>Conferimos categorias, serviços, horários e formas de contato no Google Maps.</p></div>
+      <div class="card"><h3>Montamos sua campanha de pesquisa</h3><p>Escolhemos com você o serviço prioritário e a região. Criamos os anúncios para as buscas de quem procura esse serviço.</p></div>
+      <div class="card"><h3>Configuramos a medição de contatos</h3><p>Configuramos o acompanhamento de ações que seu site permite medir, como formulários enviados e cliques no WhatsApp.</p></div>
+      <div class="card"><h3>Ajustamos a campanha após o lançamento</h3><p>Acompanhamos as buscas que acionam seus anúncios e usamos esses dados para ajustar a campanha.</p></div>
     </div>
   </section>
 
-  <section class="case" aria-labelledby="etapas">
-    <h2 id="etapas">Como começamos</h2>
-    <ol class="steps">
-      <li><b>Alinhamos a campanha</b><span>Definimos o serviço prioritário, a zona de atendimento e a verba de anúncios.</span></li>
-      <li><b>Colocamos a campanha no ar</b><span>O prazo é de até 5 dias úteis após recebermos os acessos necessários. Se o prazo não for cumprido, devolvemos 100% do valor do pacote.</span></li>
-      <li><b>Acompanhamos os primeiros 30 dias</b><span>Revemos as pesquisas que acionam os anúncios e ajustamos a campanha com base nos dados.</span></li>
-    </ol>
-  </section>
-
-  <section class="price" aria-labelledby="investimento">
-    <h2 id="investimento">€490 em pagamento único</h2>
-    <p>Inclui a revisão do perfil, a implantação da campanha, a medição de contactos e os primeiros 30 dias de ajustes.</p>
-    <p class="muted">A verba de anúncios é paga diretamente ao Google. Como ponto de partida, sugerimos €5 a €10 por dia, conforme a zona e os serviços escolhidos.</p>
+  <section class="case" aria-labelledby="decisao">
+    <h2 id="decisao">Depois dos 30 dias, sentamos para ver o que voltou</h2>
+    <p>Revisamos quanto foi investido, quais contatos vieram dos anúncios e quais viraram vendas com base nos seus registros. Você decide se vale a pena continuar com a gente.</p>
   </section>
 
   <div class="cta">
-    <h2>Quer avançar com a campanha?</h2>
-    <p class="muted">Fale com Wesley para escolher o primeiro serviço a anunciar e alinhar o investimento.</p>
-    <a class="btn" id="cta-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Falar com Wesley no WhatsApp</a>
+    <h2>Qual serviço você quer anunciar primeiro?</h2>
+    <p class="muted">Me diga qual serviço você quer divulgar e onde atende. A gente combina a verba inicial e os próximos passos.</p>
+    <div class="contact-options">
+      <a class="btn" id="cta-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Quero anunciar no Google</a>
+      <a href="mailto:contato@cangurudigital.com.br?subject=Google%20em%205%20Dias%20%7C%20Portugal">contato@cangurudigital.com.br</a>
+    </div>
     <p class="sig">Wesley Camelo · Canguru Digital<br><a id="site-link" href="https://www.cangurudigital.com.br/" target="_blank" rel="noopener" style="color:var(--brand)">cangurudigital.com.br</a></p>
   </div>
   <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture>Canguru Digital</footer>

@@ -25,6 +25,10 @@
       "destination": "/paginas/reino-unido.html"
     },
     {
+      "source": "/irlanda",
+      "destination": "/paginas/irlanda.html"
+    },
+    {
       "source": "/g/:slug",
       "destination": "/api/share?path=g/:slug"
     },
