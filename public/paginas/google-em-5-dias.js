@@ -39,7 +39,20 @@
 
   // Casos: o bloco só aparece quando houver pelo menos um caso publicado.
   var cases = document.getElementById("casos");
-  if (cases && cases.querySelector(".case-item")) cases.hidden = false;
+  if (cases && cases.querySelector(".case-item")) {
+    cases.hidden = false;
+    var track = document.getElementById("cases-track");
+    function step(dir) {
+      var card = track.querySelector(".case-item");
+      var gap = parseFloat(getComputedStyle(track).columnGap) || 12;
+      track.scrollBy({ left: dir * (card.getBoundingClientRect().width + gap), behavior: "smooth" });
+    }
+    var prev = document.getElementById("cases-prev"), next = document.getElementById("cases-next");
+    if (track && prev && next) {
+      prev.addEventListener("click", function () { step(-1); });
+      next.addEventListener("click", function () { step(1); });
+    }
+  }
 
   function start() {
     if (started) return; started = true;

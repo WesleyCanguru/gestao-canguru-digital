@@ -63,11 +63,15 @@ p { margin: 0 0 12px; }
 .bolsa li b { display: block; }
 .bolsa li span { color: var(--muted); font-size: 15px; }
 .bolsa .note { font-size: 14px; color: var(--muted); margin: 0; }
-.cases { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .cases { grid-template-columns: 1fr 1fr; } }
-.case-item { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.cases-intro { color: var(--muted); font-size: 15px; margin: -6px 0 14px; }
+.cases { display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+@media (min-width: 640px) { .cases { grid-auto-columns: calc(50% - 6px); } }
+.case-item { margin: 0; scroll-snap-align: start; border-radius: 16px; overflow: hidden; }
 .case-item img { display: block; width: 100%; height: auto; }
-.case-item figcaption { padding: 12px 14px; font-size: 15px; }
+.cases-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.cases-nav .arrows { display: flex; gap: 8px; }
+.cases-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 18px; cursor: pointer; font-family: inherit; }
+.cases-nav button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .about { display: grid; gap: 6px; }
 .about .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .about .facts span { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; color: var(--muted); }
@@ -164,12 +168,19 @@ body.locked main { visibility: hidden; }
     <p class="note">Você vê os números sem precisar perguntar. Depois dos 30 dias, o acesso continua só se você seguir com a gestão mensal.</p>
   </section>
 
-  <!-- CASOS: o bloco fica escondido até ter pelo menos um <figure class="case-item">.
-       Para publicar um caso, copie o modelo abaixo para dentro de .cases e troque imagem e legenda:
-       <figure class="case-item"><img src="/paginas/img/caso-NOME.jpg" alt="Descrição da imagem" width="800" height="600" loading="lazy"><figcaption>Uma linha sobre o caso.</figcaption></figure> -->
+  <!-- CASOS: imagens em /paginas/img/caso-*.webp. Para trocar ou incluir um caso, edite um <figure class="case-item">.
+       O bloco some sozinho se ficar sem nenhum caso. -->
   <section id="casos" aria-labelledby="casos-t" hidden>
-    <h2 id="casos-t">Alguns trabalhos</h2>
-    <div class="cases"></div>
+    <h2 id="casos-t">Alguns resultados de clientes da Canguru no Brasil</h2>
+    <p class="cases-intro">Números do Gerenciador de Anúncios do Meta, conferidos em 29/11/2026. Cada resultado depende do negócio, da cidade e da verba.</p>
+    <div class="cases" id="cases-track" tabindex="0" aria-label="Resultados de clientes, role para o lado">
+      <figure class="case-item"><img src="/paginas/img/caso-harmonie-moveis.webp" alt="Harmonie Móveis, loja de móveis em Mogi das Cruzes: 1.572 conversas no WhatsApp em 29 dias, de 30/10 a 27/11/2026" width="1448" height="892" loading="lazy" decoding="async"></figure>
+      <figure class="case-item"><img src="/paginas/img/caso-um-cartao.webp" alt="Um Cartão, loja online de cartões: 106 compras em setembro de 2026, contra 3 em julho" width="1438" height="904" loading="lazy" decoding="async"></figure>
+      <figure class="case-item"><img src="/paginas/img/caso-plaza-running.webp" alt="Plaza Running, corrida de rua: 239 compras em 2 meses com uma campanha só, de 02/07 a 30/08/2026" width="1434" height="874" loading="lazy" decoding="async"></figure>
+      <figure class="case-item"><img src="/paginas/img/caso-ibuild.webp" alt="iBuild, construtora de steel frame em Arujá: 23 cadastros de quem quer construir no Alto Tietê" width="1440" height="908" loading="lazy" decoding="async"></figure>
+      <figure class="case-item"><img src="/paginas/img/caso-ze-maria.webp" alt="Zé Maria, loja de artigos religiosos: 225 cadastros pelo formulário do anúncio" width="1446" height="890" loading="lazy" decoding="async"></figure>
+    </div>
+    <div class="cases-nav"><span>Arraste para o lado para ver os 5 casos.</span><span class="arrows"><button type="button" id="cases-prev" aria-label="Caso anterior">&#8249;</button><button type="button" id="cases-next" aria-label="Próximo caso">&#8250;</button></span></div>
   </section>
 
   <section class="about" aria-labelledby="quem">
