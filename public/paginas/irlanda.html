@@ -66,8 +66,14 @@ p { margin: 0 0 12px; }
 .cases-intro { color: var(--muted); font-size: 15px; margin: -6px 0 14px; }
 .cases { display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
 @media (min-width: 640px) { .cases { grid-auto-columns: calc(50% - 6px); } }
-.case-item { margin: 0; scroll-snap-align: start; border-radius: 16px; overflow: hidden; }
-.case-item img { display: block; width: 100%; height: auto; }
+.case-item { margin: 0; scroll-snap-align: start; border-radius: 16px; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 6px; min-height: 210px;
+  background: linear-gradient(150deg, #13284D 0%, #24477A 62%, #456DA1 100%); color: #FFFFFF; border: 1px solid rgba(255,255,255,.08); }
+.case-item p { margin: 0; }
+.case-num { font-family: var(--display); font-weight: 600; font-size: clamp(48px, 11vw, 64px); line-height: 1; letter-spacing: -.02em; color: #F2C98A; }
+.case-what { font-size: 17px; line-height: 1.35; font-weight: 600; margin-top: 4px; }
+.case-who { margin-top: auto !important; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); font-size: 14px; color: #D9E3F2; }
+.case-who b { color: #FFFFFF; }
+.case-when { font-size: 13px; color: #A9B8CE; }
 .cases-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .cases-nav .arrows { display: flex; gap: 8px; }
 .cases-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 18px; cursor: pointer; font-family: inherit; }
@@ -168,17 +174,42 @@ body.locked main { visibility: hidden; }
     <p class="note">Você vê os números sem precisar perguntar. Depois dos 30 dias, o acesso continua só se você seguir com a gestão mensal.</p>
   </section>
 
-  <!-- CASOS: imagens em /paginas/img/caso-*.webp. Para trocar ou incluir um caso, edite um <figure class="case-item">.
+  <!-- CASOS: cartões em HTML com os números dos prints do Gerenciador do Meta. Para trocar ou incluir um caso, edite um <article class="case-item">.
        O bloco some sozinho se ficar sem nenhum caso. -->
   <section id="casos" aria-labelledby="casos-t" hidden>
     <h2 id="casos-t">Alguns resultados de clientes da Canguru no Brasil</h2>
     <p class="cases-intro">Números do Gerenciador de Anúncios do Meta, conferidos em 29/11/2026. Cada resultado depende do negócio, da cidade e da verba.</p>
     <div class="cases" id="cases-track" tabindex="0" aria-label="Resultados de clientes, role para o lado">
-      <figure class="case-item"><img src="/paginas/img/caso-harmonie-moveis.webp" alt="Harmonie Móveis, loja de móveis em Mogi das Cruzes: 1.572 conversas no WhatsApp em 29 dias, de 30/10 a 27/11/2026" width="1448" height="892" loading="lazy" decoding="async"></figure>
-      <figure class="case-item"><img src="/paginas/img/caso-um-cartao.webp" alt="Um Cartão, loja online de cartões: 106 compras em setembro de 2026, contra 3 em julho" width="1438" height="904" loading="lazy" decoding="async"></figure>
-      <figure class="case-item"><img src="/paginas/img/caso-plaza-running.webp" alt="Plaza Running, corrida de rua: 239 compras em 2 meses com uma campanha só, de 02/07 a 30/08/2026" width="1434" height="874" loading="lazy" decoding="async"></figure>
-      <figure class="case-item"><img src="/paginas/img/caso-ibuild.webp" alt="iBuild, construtora de steel frame em Arujá: 23 cadastros de quem quer construir no Alto Tietê" width="1440" height="908" loading="lazy" decoding="async"></figure>
-      <figure class="case-item"><img src="/paginas/img/caso-ze-maria.webp" alt="Zé Maria, loja de artigos religiosos: 225 cadastros pelo formulário do anúncio" width="1446" height="890" loading="lazy" decoding="async"></figure>
+      <article class="case-item">
+        <p class="case-num">1.572</p>
+        <p class="case-what">conversas no WhatsApp em 29 dias</p>
+        <p class="case-who"><b>Harmonie Móveis</b> · loja de móveis em Mogi das Cruzes</p>
+        <p class="case-when">30/10 a 27/11/2026</p>
+      </article>
+      <article class="case-item">
+        <p class="case-num">106</p>
+        <p class="case-what">compras em setembro, contra 3 em julho</p>
+        <p class="case-who"><b>Um Cartão</b> · loja online de cartões</p>
+        <p class="case-when">julho e setembro de 2026</p>
+      </article>
+      <article class="case-item">
+        <p class="case-num">239</p>
+        <p class="case-what">compras em 2 meses, com uma campanha só</p>
+        <p class="case-who"><b>Plaza Running</b> · corrida de rua</p>
+        <p class="case-when">02/07 a 30/08/2026</p>
+      </article>
+      <article class="case-item">
+        <p class="case-num">23</p>
+        <p class="case-what">cadastros de quem quer construir no Alto Tietê</p>
+        <p class="case-who"><b>iBuild</b> · steel frame em Arujá</p>
+        <p class="case-when">29/09 a 27/11/2026</p>
+      </article>
+      <article class="case-item">
+        <p class="case-num">225</p>
+        <p class="case-what">cadastros pelo formulário do anúncio</p>
+        <p class="case-who"><b>Zé Maria</b> · loja de artigos religiosos</p>
+        <p class="case-when">22/09 a 21/10/2026</p>
+      </article>
     </div>
     <div class="cases-nav"><span>Arraste para o lado para ver os 5 casos.</span><span class="arrows"><button type="button" id="cases-prev" aria-label="Caso anterior">&#8249;</button><button type="button" id="cases-next" aria-label="Próximo caso">&#8250;</button></span></div>
   </section>
