@@ -61,7 +61,7 @@
     var first = me.name.split(/\s+/).slice(0, 2).join(" ");
     document.getElementById("hello").textContent = noTrack ? "Prévia (sem rastreio)" : "Olá, " + first + ".";
     var intro = noTrack ? "Olá, Wesley." : "Olá, Wesley. Aqui é " + me.name + ".";
-    var href = WA + "?text=" + encodeURIComponent(intro + " Vi a página do Anúncios em 5 Dias " + market + " e quero divulgar: ");
+    var href = WA + "?text=" + encodeURIComponent(intro + " Vi a página da campanha no ar dia 12 " + market + " e quero fechar. Meu serviço é: ");
     Array.prototype.forEach.call(document.querySelectorAll(".js-wa"), function (a) {
       a.href = href;
       a.addEventListener("click", function () { send({ event: "whatsapp_click" }); });

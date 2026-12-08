@@ -86,6 +86,25 @@ footer { margin-top: 40px; font-size: 13px; color: var(--muted); text-align: cen
 .gate-box .btn { width: 100%; margin-top: 14px; background: var(--brand); }
 .gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
 body.locked main { visibility: hidden; }
+
+/* Oferta da semana (até 11/12/2026) */
+.offer { margin-top: 24px; border-radius: 20px; padding: 24px 22px; color: #fff; background: linear-gradient(150deg, #13284D 0%, #24477A 62%, #456DA1 100%); }
+.offer p { margin: 0; }
+.offer h2 { color: #fff; margin: 12px 0 0; }
+.offer-tag { display: inline-block; background: #F2C98A; color: #13284D; font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.offer-title { margin-top: 12px !important; font-family: var(--display); font-size: clamp(22px, 4.5vw, 28px); line-height: 1.2; }
+.offer-price { margin-top: 12px !important; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.offer-price s { font-size: 24px; color: #A9B8CE; text-decoration-thickness: 2px; }
+.offer-price strong { font-family: var(--display); font-size: clamp(48px, 12vw, 64px); line-height: 1; color: #F2C98A; letter-spacing: -.02em; }
+.offer-price span { font-size: 16px; color: #D9E3F2; }
+.offer-promise { margin-top: 16px !important; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.1); font-size: 16px; }
+.offer-promise b { color: #F2C98A; }
+.offer-fine { margin-top: 12px !important; font-size: 14px; color: #D9E3F2; }
+.offer-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.offer-list li { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px 14px; }
+.offer-list b { display: block; color: #fff; }
+.offer-list span { color: #D9E3F2; font-size: 15px; }
+.offer .btn { margin-top: 18px; }
 </style>
 </head>
 <body class="locked">
@@ -108,6 +127,15 @@ body.locked main { visibility: hidden; }
   <p class="hello" id="hello"></p>
   <h1>Do anúncio no Google ao cliente no WhatsApp do escritório.</h1>
   <p class="lede">A gente cuida do caminho inteiro: quem pesquisa, o que vê, onde clica, quem responde e quanto disso vira consulta. E você acompanha tudo em tempo real na Bolsa, o sistema da nossa agência.</p>
+
+  <div class="offer" data-until="2026-12-11" aria-label="Oferta da semana">
+    <p class="offer-tag">Só até quinta, 11/12</p>
+    <p class="offer-title">Implantação pela metade e campanha no ar até sexta, 19/12</p>
+    <p class="offer-price"><s>R$&nbsp;3.000</s> <strong>R$&nbsp;1.500</strong> <span>de implantação</span></p>
+    <p class="offer-promise">O escritório começa janeiro com a campanha já rodando e cada contato medido desde dezembro. <b>A mensalidade de R$&nbsp;1.800 só começa em janeiro.</b></p>
+    <p class="offer-fine">Verba de anúncios à parte, paga direto ao Google. Detalhes mais abaixo.</p>
+    <a class="btn" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Quero começar em dezembro</a>
+  </div>
 
   <section>
     <p class="eyebrow">O que costuma dar errado</p>
@@ -155,8 +183,8 @@ body.locked main { visibility: hidden; }
     <p class="eyebrow">Um caso real</p>
     <h2>Escritório de direito bancário, começando do zero no Google</h2>
     <div class="stats">
-      <div class="stat"><strong>R$ 41 mil</strong><span>em contratos fechados em 5 meses</span></div>
-      <div class="stat"><strong>~R$ 900</strong><span>por mês de investimento no Google Ads</span></div>
+      <div class="stat"><strong>R$&nbsp;41 mil</strong><span>em contratos fechados em 5 meses</span></div>
+      <div class="stat"><strong>~R$&nbsp;900</strong><span>por mês de investimento no Google Ads</span></div>
       <div class="stat"><strong>−62%</strong><span>no custo por contato em 3 semanas</span></div>
     </div>
     <p class="muted">O escritório não anunciava antes. A virada veio de duas escolhas: anunciar numa situação com honorário inicial (conta bloqueada judicialmente) e separar os anúncios pela situação real do cliente.</p>
@@ -176,11 +204,27 @@ body.locked main { visibility: hidden; }
     <p class="muted"><b style="color:var(--ink)">Exclusividade na região:</b> não atendemos um concorrente direto seu na mesma área de atuação e região.</p>
   </section>
 
-  <section>
+  <section data-until="2026-12-11">
+    <div class="offer">
+      <p class="offer-tag">Só até quinta, 11/12</p>
+      <h2>Feche esta semana e comece janeiro com a campanha rodando</h2>
+      <ul class="offer-list">
+        <li><b>Implantação de R$&nbsp;3.000 por R$&nbsp;1.500</b><span>Campanhas por área de atuação, página da área, medição de cada contato e o funil com CRM na Bolsa.</span></li>
+        <li><b>Diagnóstico do escritório no Google incluso</b><span>O mesmo diagnóstico que vendemos por R$&nbsp;690, entregue dentro da implantação.</span></li>
+        <li><b>Campanha no ar até sexta, 19/12</b><span>Antes do recesso. Em dezembro a campanha aprende; em janeiro, quando a procura volta, ela já está pronta.</span></li>
+        <li><b>Mensalidade de R$&nbsp;1.800 só a partir de janeiro</b><span>O acompanhamento de dezembro fica por nossa conta.</span></li>
+      </ul>
+      <p class="offer-promise"><b>Garantia:</b> com o fechamento e os acessos até quinta, 11/12, se a campanha não estiver no ar até sexta, 19/12, devolvemos o valor da implantação.</p>
+      <p class="offer-fine">Verba de anúncios à parte, paga direto ao Google.</p>
+      <a class="btn" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Falar com o Wesley no WhatsApp</a>
+    </div>
+  </section>
+
+  <section data-after="2026-12-11">
     <div class="price">
       <p class="eyebrow">E o preço?</p>
       <h2>Não coloco aqui, e é de propósito</h2>
-      <p class="muted">Cada escritório precisa de uma coisa. Quem investe R$ 1.000 por mês em anúncio e quem investe R$ 10.000 não precisam do mesmo trabalho, então não faz sentido cobrar igual. Depois da conversa, mando uma proposta sob medida, com tudo por escrito.</p>
+      <p class="muted">Cada escritório precisa de uma coisa. Quem investe R$&nbsp;1.000 por mês em anúncio e quem investe R$&nbsp;10.000 não precisam do mesmo trabalho, então não faz sentido cobrar igual. Depois da conversa, mando uma proposta sob medida, com tudo por escrito.</p>
     </div>
   </section>
 
@@ -206,7 +250,7 @@ body.locked main { visibility: hidden; }
     <p class="sig">Wesley Camelo · Canguru Digital · (11) 99407-5149<br><a id="site-link" href="https://www.cangurudigital.com.br/" target="_blank" rel="noopener" style="color:var(--brand)">cangurudigital.com.br</a></p>
   </div>
 
-  <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture>Canguru Digital · Página de apresentação, sem valores.</footer>
+  <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture>Canguru Digital · Página de apresentação.</footer>
 </main>
 
 <script>
@@ -281,6 +325,14 @@ body.locked main { visibility: hidden; }
     last = Date.now(); seconds = 0; active = !document.hidden;
     start();
   });
+})();
+</script>
+<script>
+/* Oferta da semana: some depois de 11/12; o bloco "E o preço?" volta depois dessa data (fim do dia, horário de Brasília). */
+(function () {
+  var now = Date.now(), end = function (el, a) { return new Date(el.getAttribute(a) + "T23:59:59-03:00").getTime(); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-until]"), function (el) { if (now > end(el, "data-until")) el.remove(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-after]"), function (el) { if (now <= end(el, "data-after")) el.remove(); });
 })();
 </script>
 </body>
