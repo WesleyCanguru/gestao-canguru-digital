@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { AgencyCRM, KanbanStage, FormField } from '../../types';
 import { useAgencyCRM } from '../../hooks/useAgencyCRM';
 import { ConfirmModal } from '../ConfirmModal';
+import { CRMCurrencyCode, CRM_CURRENCIES, CRM_CURRENCY_ORDER, resolveCRMCurrency } from '../../lib/crmCurrency';
 
 interface CRMSettingsProps {
   crm: AgencyCRM;
@@ -130,6 +131,7 @@ export const CRMSettings: React.FC<CRMSettingsProps> = ({ crm, onClose }) => {
   
   const [name, setName] = useState(crm.name);
   const [description, setDescription] = useState(crm.description || '');
+  const [currency, setCurrency] = useState<CRMCurrencyCode>(() => resolveCRMCurrency(crm));
   const [autoAdvanceTime, setAutoAdvanceTime] = useState(crm.auto_advance_time);
   const [stages, setStages] = useState<KanbanStage[]>(crm.kanban_stages);
   const [fields, setFields] = useState<FormField[]>(crm.form_fields);
@@ -144,11 +146,15 @@ export const CRMSettings: React.FC<CRMSettingsProps> = ({ crm, onClose }) => {
   const handleSave = async () => {
     setIsSaving(true);
     try {
+      const stagesWithCurrency = stages.map((st, idx) => {
+        const { currency: _oldCur, ...rest } = st;
+        return idx === 0 ? { ...rest, currency } : rest;
+      });
       await updateCRM(crm.id, {
         name,
         description,
         auto_advance_time: autoAdvanceTime,
-        kanban_stages: stages,
+        kanban_stages: stagesWithCurrency,
         form_fields: fields
       });
       onClose();
@@ -218,7 +224,7 @@ export const CRMSettings: React.FC<CRMSettingsProps> = ({ crm, onClose }) => {
           {/* General Info */}
           <section className="space-y-4">
             <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">Informações Gerais</h3>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Nome do CRM</label>
                 <input
@@ -227,6 +233,20 @@ export const CRMSettings: React.FC<CRMSettingsProps> = ({ crm, onClose }) => {
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-dark/20 focus:border-brand-dark"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Moeda dos Valores</label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CRMCurrencyCode)}
+                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-dark/20 focus:border-brand-dark"
+                >
+                  {CRM_CURRENCY_ORDER.map((code) => (
+                    <option key={code} value={code}>
+                      {CRM_CURRENCIES[code].label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Horário de Avanço Automático</label>

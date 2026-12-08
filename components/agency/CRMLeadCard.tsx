@@ -4,6 +4,7 @@ import { AgencyCRM, AgencyLead } from '../../types';
 import { phoneToWaDigits } from '../../lib/followups';
 import { useAgencyCRM } from '../../hooks/useAgencyCRM';
 import type { FollowUpDue } from '../../lib/followups';
+import { formatCRMMoney, resolveCRMCurrency } from '../../lib/crmCurrency';
 
 const formatInstagramUrl = (handle: string) => {
   const clean = handle.trim().replace(/^@/, '');
@@ -114,6 +115,7 @@ interface CRMLeadCardProps {
 
 export const CRMLeadCard: React.FC<CRMLeadCardProps> = ({ lead, crm, onClick, onMoveStage, followUp }) => {
   const { moveLeadToStage } = useAgencyCRM();
+  const crmCurrency = resolveCRMCurrency(crm);
 
   // Find the first form field that has a value to display
   const primaryField = crm.form_fields.find(f => lead.form_data[f.key]);
@@ -227,8 +229,8 @@ export const CRMLeadCard: React.FC<CRMLeadCardProps> = ({ lead, crm, onClick, on
         {/* Display Estimated Value & Close Probability */}
         {(lead.estimated_value || lead.deal_value || lead.form_data?.deal_value) ? (
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
-            <div className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
-              💵 {Number(lead.estimated_value || lead.deal_value || lead.form_data?.deal_value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            <div className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg tabular-nums">
+              💵 {formatCRMMoney(lead.estimated_value || lead.deal_value || lead.form_data?.deal_value, crmCurrency)}
             </div>
             {lead.close_probability !== undefined && lead.close_probability !== null && (
               <div className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-1 rounded-lg" title="Probabilidade de Fechamento">

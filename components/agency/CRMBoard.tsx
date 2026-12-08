@@ -43,6 +43,8 @@ import { FollowUpPanel } from './FollowUpPanel';
 import { useLeadFollowUps } from '../../hooks/useLeadFollowUps';
 import { computeFollowUp, FollowUpDue } from '../../lib/followups';
 import { parseCurrencyInput } from '../../lib/currencyUtils';
+import { formatCRMMoney, getCRMCurrencySymbol, resolveCRMCurrency } from '../../lib/crmCurrency';
+import { getLeadDealValue } from '../../lib/crmAnalytics';
 
 class SmartMouseSensor extends MouseSensor {
   static activators = [
@@ -107,6 +109,8 @@ interface CRMBoardProps {
 }
 
 export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
+  const crmCurrency = resolveCRMCurrency(crm);
+  const currencySymbol = getCRMCurrencySymbol(crmCurrency);
   const { leads, fetchLeads, moveLeadToStage, autoAdvanceLeads, addLead, updateLead } = useAgencyCRM();
   const { history: followUpHistory, recordFollowUp } = useLeadFollowUps(crm.id);
   const [returnModal, setReturnModal] = useState<{ isOpen: boolean; lead: AgencyLead | null; newStage: string }>({ isOpen: false, lead: null, newStage: '' });
@@ -460,7 +464,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
     }, {} as Record<string, number>);
 
     const emNegociacaoLeads = filteredLeads.filter(l => isNegotiationOrProposalStage(l.stage));
-    const emMesa = emNegociacaoLeads.reduce((sum, l) => sum + (Number(l.estimated_value) || Number(l.form_data?.deal_value) || Number(l.deal_value) || 0), 0);
+    const emMesa = emNegociacaoLeads.reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
     const perdidoStage = crm.kanban_stages.find(s => s.id === 'perdido' || s.name.toLowerCase() === 'perdido');
     const perdidosLeads = filteredLeads.filter(l => l.stage === perdidoStage?.name || l.stage.toLowerCase().includes('perdido'));
@@ -477,13 +481,10 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
       return !isLost && !isClosed;
     });
 
-    const pipelineTotal = activePipelineLeads.reduce((sum, l) => {
-      const val = Number(l.estimated_value) || Number(l.deal_value) || Number(l.form_data?.deal_value) || 0;
-      return sum + val;
-    }, 0);
+    const pipelineTotal = activePipelineLeads.reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
     const receitaProjetada = activePipelineLeads.reduce((sum, l) => {
-      const val = Number(l.estimated_value) || Number(l.deal_value) || Number(l.form_data?.deal_value) || 0;
+      const val = getLeadDealValue(l);
       const prob = l.close_probability !== undefined && l.close_probability !== null ? Number(l.close_probability) : 50;
       return sum + (val * (prob / 100));
     }, 0);
@@ -668,8 +669,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                     <span>📊</span> Pipeline Total
                   </span>
-                  <div className="text-lg font-black text-slate-900 mt-0.5">
-                    {dashboardStats.pipelineTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <div className="text-lg font-black text-slate-900 mt-0.5 tabular-nums">
+                    {formatCRMMoney(dashboardStats.pipelineTotal, crmCurrency)}
                   </div>
                   <div className="text-[10px] text-slate-500 font-medium mt-0.5">
                     {dashboardStats.activePipelineCount} leads ativos
@@ -686,12 +687,12 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                       <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-200 text-emerald-900 text-[9px] font-black">?</span>
                       {/* Tooltip */}
                       <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 p-2.5 bg-gray-900 text-white text-[11px] leading-relaxed rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
-                        Calculado multiplicando o ticket estimado de cada lead pela probabilidade de fechamento. Ex: um lead de R$3.000 com 70% de chance = R$2.100 projetado. Use isso para planejar o crescimento do próximo mês.
+                        Calculado multiplicando o ticket estimado de cada lead pela probabilidade de fechamento. Ex: um lead de {currencySymbol} 3.000 com 70% de chance = {currencySymbol} 2.100 projetado. Use isso para planejar o crescimento do próximo mês.
                       </div>
                     </div>
                   </div>
-                  <div className="text-lg font-black text-emerald-700 mt-0.5">
-                    {dashboardStats.receitaProjetada.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  <div className="text-lg font-black text-emerald-700 mt-0.5 tabular-nums">
+                    {formatCRMMoney(dashboardStats.receitaProjetada, crmCurrency)}
                   </div>
                   <div className="text-[10px] text-emerald-600 font-medium mt-0.5">
                     Previsão ponderada
@@ -770,8 +771,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                     {dashboardStats.activePipelineCount} leads
                   </span>
                 </div>
-                <div className="text-3xl font-black text-gray-900">
-                  {dashboardStats.pipelineTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                <div className="text-3xl font-black text-gray-900 tabular-nums">
+                  {formatCRMMoney(dashboardStats.pipelineTotal, crmCurrency)}
                 </div>
                 <p className="text-xs text-gray-400 font-medium">
                   Soma dos tickets estimados dos leads ativos (exclui perdas e fechados)
@@ -789,12 +790,12 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-800/80 text-emerald-200 text-xs font-black hover:bg-emerald-700 transition-colors">?</span>
                     {/* Tooltip */}
                     <div className="absolute right-0 top-full mt-2 w-72 p-3 bg-gray-900 text-stone-100 text-xs leading-relaxed rounded-2xl shadow-2xl opacity-0 group-hover:opacity-100 transition-all pointer-events-none z-50 border border-gray-800">
-                      Calculado multiplicando o ticket estimado de cada lead pela probabilidade de fechamento. Ex: um lead de R$3.000 com 70% de chance = R$2.100 projetado. Use isso para planejar o crescimento do próximo mês.
+                      Calculado multiplicando o ticket estimado de cada lead pela probabilidade de fechamento. Ex: um lead de {currencySymbol} 3.000 com 70% de chance = {currencySymbol} 2.100 projetado. Use isso para planejar o crescimento do próximo mês.
                     </div>
                   </div>
                 </div>
-                <div className="text-3xl font-black text-emerald-300">
-                  {dashboardStats.receitaProjetada.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                <div className="text-3xl font-black text-emerald-300 tabular-nums">
+                  {formatCRMMoney(dashboardStats.receitaProjetada, crmCurrency)}
                 </div>
                 <p className="text-xs text-emerald-200/70 font-medium">
                   Previsão ponderada de novos contratos
@@ -1096,10 +1097,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                     const isCollapsed = !!collapsedStages[stage.name];
                     const stageLeads = filteredLeads.filter(l => l.stage === stage.name);
 
-                    const totalDealValue = stageLeads.reduce((acc, lead) => {
-                      const val = lead.form_data?.deal_value || lead.deal_value || 0;
-                      return acc + (typeof val === 'number' ? val : parseFloat(val) || 0);
-                    }, 0);
+                    const totalDealValue = stageLeads.reduce((acc, lead) => acc + getLeadDealValue(lead), 0);
 
                     return (
                       <div key={stageKey} className="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden transition-all">
@@ -1120,8 +1118,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                           </div>
 
                           {totalDealValue > 0 && (
-                            <div className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg">
-                              Total: R$ {totalDealValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            <div className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-lg tabular-nums">
+                              Total: {formatCRMMoney(totalDealValue, crmCurrency)}
                             </div>
                           )}
                         </div>
@@ -1140,7 +1138,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                                 const whatsapp = lead.form_data?.whatsapp || (phone !== 'Não informado' ? phone : null);
                                 const empresa = lead.form_data?.empresa || lead.form_data?.company;
                                 const site = lead.form_data?.site || lead.form_data?.website || lead.form_data?.site_url;
-                                const dealValue = lead.form_data?.deal_value || lead.deal_value;
+                                const dealValue = getLeadDealValue(lead);
                                 const isOverdue = lead.next_stage_at && new Date(lead.next_stage_at).getTime() < new Date().getTime();
 
                                 return (
@@ -1224,8 +1222,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
 
                                     {/* Valor, Seletor de Etapa, Status e Data */}
                                     <div className="flex items-center gap-3 shrink-0" onClick={e => e.stopPropagation()}>
-                                      <div className="text-xs font-bold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-lg">
-                                        {dealValue ? `R$ ${Number(dealValue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ —'}
+                                      <div className="text-xs font-bold text-gray-700 bg-gray-100 px-2.5 py-1 rounded-lg tabular-nums">
+                                        {dealValue > 0 ? formatCRMMoney(dealValue, crmCurrency) : `${currencySymbol} —`}
                                       </div>
 
                                       <select
@@ -1281,11 +1279,11 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
               <div className="bg-emerald-50/40 border border-emerald-100 p-4 rounded-2xl shadow-sm flex flex-col justify-between">
                 <span className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider block">Total Geral</span>
                 <div className="space-y-1 mt-2">
-                  <span className="text-lg font-black text-emerald-950">
+                  <span className="text-lg font-black text-emerald-950 tabular-nums">
                     {(() => {
                       const fechadoStageName = crm.kanban_stages.find(s => s.id === 'fechado' || s.name.toLowerCase() === 'fechado')?.name || 'Fechado';
                       const closedLeads = filteredLeads.filter(l => l.stage === fechadoStageName);
-                      return closedLeads.reduce((sum, l) => sum + (Number(l.form_data?.deal_value) || Number(l.deal_value) || 0), 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                      return formatCRMMoney(closedLeads.reduce((sum, l) => sum + getLeadDealValue(l), 0), crmCurrency);
                     })()}
                   </span>
                   <span className="text-[10px] text-emerald-700 font-semibold block">
@@ -1302,7 +1300,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                 const fechadoStageName = crm.kanban_stages.find(s => s.id === 'fechado' || s.name.toLowerCase() === 'fechado')?.name || 'Fechado';
                 const closedLeads = filteredLeads.filter(l => l.stage === fechadoStageName);
 
-                // Mostrar os últimos 4 meses de fechamento ou criar placeholders de R$ 0
+                // Mostrar os últimos 4 meses de fechamento ou criar placeholders zerados na moeda do CRM
                 const mesesDinamicos = Array.from({ length: 4 }).map((_, i) => {
                   const d = new Date();
                   d.setMonth(d.getMonth() - i);
@@ -1319,7 +1317,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                   const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
                   const found = mesesDinamicos.find(m => m.key === key);
                   if (found) {
-                    found.valor += (Number(l.form_data?.deal_value) || Number(l.deal_value) || 0);
+                    found.valor += getLeadDealValue(l);
                     found.count += 1;
                   }
                 });
@@ -1328,8 +1326,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                   <div key={m.key} className="bg-white border border-gray-100 p-4 rounded-2xl shadow-sm flex flex-col justify-between">
                     <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block capitalize">{m.name}</span>
                     <div className="space-y-1 mt-2">
-                      <span className="text-lg font-black text-gray-800">
-                        {m.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      <span className="text-lg font-black text-gray-800 tabular-nums">
+                        {formatCRMMoney(m.valor, crmCurrency)}
                       </span>
                       <span className="text-[10px] text-gray-400 font-medium block">{m.count} contratos</span>
                     </div>
@@ -1367,7 +1365,7 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                       }
 
                       return closedLeads.map(lead => {
-                        const valor = Number(lead.form_data?.deal_value) || Number(lead.deal_value) || 0;
+                        const valor = getLeadDealValue(lead);
                         return (
                           <tr 
                             key={lead.id} 
@@ -1391,8 +1389,8 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                                 {getLeadOrigin(lead)}
                               </span>
                             </td>
-                            <td className="p-4 text-sm font-black text-right text-emerald-600">
-                              {valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            <td className="p-4 text-sm font-black text-right text-emerald-600 tabular-nums">
+                              {formatCRMMoney(valor, crmCurrency)}
                             </td>
                           </tr>
                         );
@@ -1629,14 +1627,14 @@ export const CRMBoard: React.FC<CRMBoardProps> = ({ crm }) => {
                 Qual o valor estimado para esta proposta ou negociação? (Opcional)
               </p>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-bold">R$</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-bold">{currencySymbol}</span>
                 <input
                   type="text"
                   inputMode="decimal"
                   value={proposalValue}
                   onChange={(e) => setProposalValue(e.target.value)}
                   placeholder="0,00"
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
+                  className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all"
                 />
               </div>
             </div>

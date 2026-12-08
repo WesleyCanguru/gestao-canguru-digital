@@ -533,6 +533,8 @@ export interface KanbanStage {
   name: string;
   color: string;
   auto_advance_days: number | null;
+  /** Moeda configurada para o CRM (salva no JSONB das etapas para compatibilidade). */
+  currency?: string | null;
   /** Só na etapa "perdido": motivos de perda próprios deste CRM. */
   loss_reasons?: string[];
   /** Só na etapa "perdido": meta de taxa de resposta (%) da prospecção. Liga o funil de prospecção no painel. */
@@ -557,6 +559,7 @@ export interface AgencyCRM {
   id: string;
   name: string;
   description: string | null;
+  currency?: string | null;
   kanban_stages: KanbanStage[];
   form_fields: FormField[];
   auto_advance_time: string;

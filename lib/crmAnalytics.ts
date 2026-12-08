@@ -1,6 +1,12 @@
 import { AgencyCRM, AgencyLead, KanbanStage } from '../types';
 import { computeFollowUp, FollowUpDue, FollowUpRecord } from './followups';
 import { parseCurrencyInput } from './currencyUtils';
+import {
+  CRMCurrencyCode,
+  CRM_CURRENCY_ORDER,
+  getCRMCurrencyMeta,
+  resolveCRMCurrency,
+} from './crmCurrency';
 
 export type CRMOverviewPeriod = 'all' | 'month' | '30d' | '7d';
 export type CRMTypeFilter = 'all' | 'outbound' | 'inbound';
@@ -14,6 +20,7 @@ export interface CRMStageSnapshot {
 
 export interface CRMFunnelMetrics {
   crm: AgencyCRM;
+  currency: CRMCurrencyCode;
   isOutbound: boolean;
   hasSentStage: boolean;
   responseTarget: number | null;
@@ -76,6 +83,7 @@ export interface ActiveConversationItem {
   lead: AgencyLead;
   crmId: string;
   crmName: string;
+  currency: CRMCurrencyCode;
   daysInStage: number;
   value: number;
 }
@@ -85,6 +93,17 @@ export interface UrgentFollowUpItem {
   crmId: string;
   crmName: string;
   due: FollowUpDue;
+}
+
+export interface CurrencyRevenueSummary {
+  currency: CRMCurrencyCode;
+  symbol: string;
+  label: string;
+  projectedRevenue: number;
+  pipelineTotal: number;
+  closedValue: number;
+  closedCount: number;
+  crmCount: number;
 }
 
 export interface GlobalCRMOverview {
@@ -113,6 +132,7 @@ export interface GlobalCRMOverview {
   closeRate: number;
   pipelineTotal: number;
   projectedRevenue: number;
+  revenueByCurrency: CurrencyRevenueSummary[];
   followUpsDueToday: number;
   followUpsOverdue: number;
   repliesByStep: [number, number, number];
@@ -467,6 +487,7 @@ export function computeGlobalCRMOverview(
   const monthIdxMap = new Map(monthlyTrend.map((m, i) => [m.key, i]));
 
   for (const crm of filteredCRMs) {
+    const currency = resolveCRMCurrency(crm);
     const stages = crm.kanban_stages || [];
     const { isOutbound, hasSentStage, sentStageIdx } = detectCRMOutbound(crm);
     const crmLeadsAll = leadsByCrm.get(crm.id) || [];
@@ -676,6 +697,7 @@ export function computeGlobalCRMOverview(
         lead,
         crmId: crm.id,
         crmName: crm.name,
+        currency,
         daysInStage,
         value: val,
       });
@@ -729,6 +751,7 @@ export function computeGlobalCRMOverview(
 
     perCRM.push({
       crm,
+      currency,
       isOutbound,
       hasSentStage,
       responseTarget,
@@ -816,6 +839,30 @@ export function computeGlobalCRMOverview(
   const followUpsDueToday = sum('followUpsDueToday');
   const followUpsOverdue = sum('followUpsOverdue');
 
+  const currencyBuckets = new Map<CRMCurrencyCode, CurrencyRevenueSummary>();
+  perCRM.forEach((m) => {
+    const meta = getCRMCurrencyMeta(m.currency);
+    const existing = currencyBuckets.get(m.currency) || {
+      currency: m.currency,
+      symbol: meta.symbol,
+      label: meta.shortLabel,
+      projectedRevenue: 0,
+      pipelineTotal: 0,
+      closedValue: 0,
+      closedCount: 0,
+      crmCount: 0,
+    };
+    existing.projectedRevenue += m.projectedRevenue;
+    existing.pipelineTotal += m.pipelineTotal;
+    existing.closedValue += m.closedValue;
+    existing.closedCount += m.closedCount;
+    existing.crmCount += 1;
+    currencyBuckets.set(m.currency, existing);
+  });
+  const revenueByCurrency = CRM_CURRENCY_ORDER
+    .map((code) => currencyBuckets.get(code))
+    .filter((item): item is CurrencyRevenueSummary => !!item);
+
   return {
     totalCRMs: perCRM.length,
     totalLeads,
@@ -842,6 +889,7 @@ export function computeGlobalCRMOverview(
     closeRate: contactedCount > 0 ? (closedCount / contactedCount) * 100 : 0,
     pipelineTotal,
     projectedRevenue,
+    revenueByCurrency,
     followUpsDueToday,
     followUpsOverdue,
     repliesByStep: globalRepliesByStep,

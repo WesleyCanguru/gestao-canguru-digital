@@ -5,6 +5,7 @@ import { AgencyCRM, AgencyLead, FormField } from '../../types';
 import { useAgencyCRM } from '../../hooks/useAgencyCRM';
 import { ConfirmModal } from '../ConfirmModal';
 import { parseCurrencyInput } from '../../lib/currencyUtils';
+import { getCRMCurrencySymbol, resolveCRMCurrency } from '../../lib/crmCurrency';
 import { formatUrl, getDisplayDomain } from './CRMLeadCard';
 
 const formatInstagramUrl = (handle: string) => {
@@ -29,6 +30,8 @@ interface CRMLeadModalProps {
 
 export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, onClose }) => {
   const { addLead, updateLead, deleteLead, moveLeadToStage } = useAgencyCRM();
+  const crmCurrency = resolveCRMCurrency(crm);
+  const currencySymbol = getCRMCurrencySymbol(crmCurrency);
   
   const [name, setName] = useState('');
   const [formData, setFormData] = useState<Record<string, any>>({});
@@ -331,7 +334,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-emerald-50/50 border border-emerald-100 p-4 rounded-xl">
               <div>
                 <label className="block text-xs font-bold text-emerald-900 mb-1">
-                  💵 Ticket Mensal Estimado (R$)
+                  💵 Ticket Mensal Estimado ({currencySymbol})
                 </label>
                 <input
                   type="text"
@@ -398,7 +401,7 @@ export const CRMLeadModal: React.FC<CRMLeadModalProps> = ({ crm, lead, isOpen, o
               formData.deal_value != null
             ) && (
               <div className="bg-purple-50/50 border border-purple-100 p-4 rounded-xl space-y-3">
-                <label className="block text-sm font-bold text-purple-900">💜 Valor da Proposta / Negociação (R$)</label>
+                <label className="block text-sm font-bold text-purple-900">💜 Valor da Proposta / Negociação ({currencySymbol})</label>
                 <input
                   type="text"
                   inputMode="decimal"

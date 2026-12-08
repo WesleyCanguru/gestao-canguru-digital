@@ -22,7 +22,7 @@ import {
 import { supabase, useAuth } from '../../lib/supabase';
 import { AgencyCRM, AgencyLead } from '../../types';
 import { FollowUpRecord } from '../../lib/followups';
-import { formatCurrency } from '../../lib/currencyUtils';
+import { CRMCurrencyCode, formatCRMCompactMoney, formatCRMMoney } from '../../lib/crmCurrency';
 import {
   computeGlobalCRMOverview,
   CRMFunnelMetrics,
@@ -85,12 +85,8 @@ const shortCrmLabel = (name: string) => {
   return clean.length > 18 ? clean.slice(0, 17) + '…' : clean;
 };
 
-const fmtCompactMoney = (val: number) => {
-  if (!val) return 'R$ 0';
-  if (val >= 1000000) return `R$ ${(val / 1000000).toFixed(1).replace('.', ',')}M`;
-  if (val >= 1000) return `R$ ${(val / 1000).toFixed(1).replace('.', ',')}k`;
-  return formatCurrency(val);
-};
+const fmtCompactMoney = (val: number, currency: CRMCurrencyCode = 'BRL') =>
+  formatCRMCompactMoney(val, currency);
 
 export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
   crms,
@@ -161,6 +157,7 @@ export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
         toContact: m.toContactCount,
         replyRate: m.replyRate,
         projectedRevenue: m.projectedRevenue,
+        currency: m.currency,
       })),
     [overview.perCRM]
   );
@@ -366,15 +363,52 @@ export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
         </div>
 
         <div className="col-span-2 lg:col-span-1 bg-[#0f1115] text-white rounded-2xl p-5 flex flex-col justify-between">
-          <span className="text-xs font-medium text-neutral-400">Receita Projetada</span>
-          <div className="mt-2">
-            <div className="text-2xl font-bold text-emerald-400 tabular-nums">
-              {formatCurrency(overview.projectedRevenue)}
-            </div>
-            <p className="text-xs text-neutral-400 mt-1 tabular-nums">
-              {overview.closedCount} fechados <span aria-hidden="true">·</span> Pipeline {fmtCompactMoney(overview.pipelineTotal)}
-            </p>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-neutral-400">Receita Projetada</span>
+            <span className="text-[11px] text-neutral-400 tabular-nums">
+              {overview.closedCount} fechados
+            </span>
           </div>
+          {overview.revenueByCurrency.length <= 1 ? (
+            (() => {
+              const single = overview.revenueByCurrency[0];
+              const cur: CRMCurrencyCode = single?.currency || 'BRL';
+              const proj = single?.projectedRevenue || 0;
+              const pip = single?.pipelineTotal || 0;
+              return (
+                <div className="mt-2">
+                  <div className="text-2xl font-bold text-emerald-400 tabular-nums">
+                    {formatCRMMoney(proj, cur)}
+                  </div>
+                  <p className="text-xs text-neutral-400 mt-1 tabular-nums">
+                    Pipeline {fmtCompactMoney(pip, cur)}
+                  </p>
+                </div>
+              );
+            })()
+          ) : (
+            <div className="mt-2.5 space-y-1.5">
+              {overview.revenueByCurrency.map((rev) => (
+                <div
+                  key={rev.currency}
+                  className="flex items-baseline justify-between gap-2 text-xs tabular-nums"
+                  title={`${rev.label}: Receita projetada ${formatCRMMoney(rev.projectedRevenue, rev.currency)} · Pipeline ${formatCRMMoney(rev.pipelineTotal, rev.currency)}`}
+                >
+                  <div className="flex items-baseline gap-1.5 min-w-0">
+                    <span className="text-[10px] font-semibold uppercase text-neutral-400 w-7 shrink-0">
+                      {rev.currency}
+                    </span>
+                    <span className="text-sm font-bold text-emerald-400 truncate">
+                      {formatCRMMoney(rev.projectedRevenue, rev.currency, { compactDecimals: true })}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-neutral-400 shrink-0">
+                    Pip. {fmtCompactMoney(rev.pipelineTotal, rev.currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -497,7 +531,7 @@ export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
                           {d.projectedRevenue > 0 && (
                             <div className="flex justify-between gap-4 tabular-nums text-emerald-300">
                               <span>Receita projetada</span>
-                              <span className="font-bold">{formatCurrency(d.projectedRevenue)}</span>
+                              <span className="font-bold">{formatCRMMoney(d.projectedRevenue, d.currency)}</span>
                             </div>
                           )}
                         </div>
@@ -825,14 +859,33 @@ export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
                     {overview.noReplyLostCount} sem resp.
                   </span>
                 </td>
-                <td className="py-3.5 px-3 text-right tabular-nums text-emerald-700">
-                  {overview.closedCount}
+                <td className="py-3.5 px-3 text-right tabular-nums text-emerald-700 align-top">
+                  <div>{overview.closedCount}</div>
+                  {overview.revenueByCurrency
+                    .filter((rev) => rev.closedValue > 0)
+                    .map((rev) => (
+                      <span key={rev.currency} className="block text-[10px] font-normal text-emerald-700">
+                        {fmtCompactMoney(rev.closedValue, rev.currency)}
+                      </span>
+                    ))}
                 </td>
-                <td className="py-3.5 pl-3 pr-5 text-right tabular-nums">
-                  {fmtCompactMoney(overview.projectedRevenue)}
-                  <span className="block text-[10px] font-normal text-gray-500">
-                    Pipeline {fmtCompactMoney(overview.pipelineTotal)}
-                  </span>
+                <td className="py-3.5 pl-3 pr-5 text-right tabular-nums align-top">
+                  {overview.revenueByCurrency.length === 0 ? (
+                    <span className="text-gray-400">—</span>
+                  ) : (
+                    <div className="space-y-1">
+                      {overview.revenueByCurrency.map((rev) => (
+                        <div key={rev.currency} className="leading-tight">
+                          <span className="font-bold text-gray-900">
+                            {fmtCompactMoney(rev.projectedRevenue, rev.currency)}
+                          </span>
+                          <span className="text-[10px] font-normal text-gray-500 ml-1.5">
+                            Pip. {fmtCompactMoney(rev.pipelineTotal, rev.currency)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </td>
               </tr>
             </tfoot>
@@ -874,7 +927,7 @@ export const CRMOverviewDashboard: React.FC<CRMOverviewDashboardProps> = ({
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
                     {item.value > 0 && (
-                      <p className="text-xs font-bold text-emerald-700">{fmtCompactMoney(item.value)}</p>
+                      <p className="text-xs font-bold text-emerald-700">{fmtCompactMoney(item.value, item.currency)}</p>
                     )}
                     <p className={`text-xs ${item.daysInStage >= 3 ? 'text-amber-700 font-semibold' : 'text-gray-500'}`}>
                       {item.daysInStage}d na etapa
@@ -1045,6 +1098,8 @@ const CRMTableRow: React.FC<CRMTableRowProps> = ({
                 {m.isOutbound ? 'Prospecção ativa' : 'Inbound'}
                 <span aria-hidden="true"> · </span>
                 {m.primaryChannel}
+                <span aria-hidden="true"> · </span>
+                <span className="font-medium text-gray-600">{m.currency}</span>
                 {fuCount > 0 && (
                   <>
                     <span aria-hidden="true"> · </span>
@@ -1113,13 +1168,13 @@ const CRMTableRow: React.FC<CRMTableRowProps> = ({
             {m.closedCount}
           </div>
           {m.closedValue > 0 && (
-            <div className="text-[11px] text-emerald-700">{fmtCompactMoney(m.closedValue)}</div>
+            <div className="text-[11px] text-emerald-700">{fmtCompactMoney(m.closedValue, m.currency)}</div>
           )}
         </td>
 
         <td className="py-3.5 pl-3 pr-5 text-right tabular-nums">
-          <div className="font-bold text-gray-900">{fmtCompactMoney(m.projectedRevenue)}</div>
-          <div className="text-[11px] text-gray-500">Pipeline {fmtCompactMoney(m.pipelineTotal)}</div>
+          <div className="font-bold text-gray-900">{fmtCompactMoney(m.projectedRevenue, m.currency)}</div>
+          <div className="text-[11px] text-gray-500">Pipeline {fmtCompactMoney(m.pipelineTotal, m.currency)}</div>
         </td>
       </tr>
 

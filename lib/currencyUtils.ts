@@ -11,8 +11,8 @@ export function parseCurrencyInput(value: string | number | null | undefined): n
   let clean = String(value).trim();
   if (!clean) return 0;
 
-  // Remove símbolos de moeda ou espaços se houver (R$, $, etc)
-  clean = clean.replace(/[R$\s]/g, '');
+  // Remove símbolos de moeda ou espaços se houver (R$, $, €, £, etc)
+  clean = clean.replace(/[R$€£\s]/g, '');
 
   // Se tiver tanto ponto quanto vírgula (ex: 1.500,50 ou 1,500.50)
   if (clean.includes('.') && clean.includes(',')) {
