@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Anúncios em 5 Dias | Portugal · Canguru Digital</title>
-<meta name="description" content="Página com formulário ligado ao CRM, revisão do perfil no Google e campanha no Google ou no Instagram, no ar em 5 dias úteis, com 30 dias de acompanhamento. €450 em pagamento único. Se não estiver no ar no prazo, devolvemos 100%.">
+<title>Sua campanha no ar dia 12 | Portugal · Canguru Digital</title>
+<meta name="description" content="Feche até quinta, 11/12, e na sexta, 12/12, sua campanha está no ar, com página ligada ao CRM e perfil no Google revisado. De €490 por €440. Se não estiver no ar, devolvemos 100%.">
 <meta name="robots" content="noindex, nofollow">
-<meta property="og:title" content="Anúncios em 5 Dias | Portugal">
-<meta property="og:description" content="Página, perfil no Google e campanha no ar em 5 dias úteis. €450 em pagamento único.">
+<meta property="og:title" content="Sua campanha no ar dia 12 | Portugal">
+<meta property="og:description" content="Página, perfil no Google e campanha no ar na sexta, 12/12. De €490 por €440 até quinta, 11/12.">
 <meta property="og:site_name" content="Canguru Digital">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,10 +116,43 @@ body.locked .wa-bar { display: none; }
 .gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
 .gate-box .fine { font-size: 13px; margin: 12px 0 0; }
 body.locked main { visibility: hidden; }
+
+/* Oferta da semana (até 11/12/2026): preço riscado, entregáveis em destaque e linha do tempo até sexta, 12/12 */
+.offer { margin-top: 24px; border-radius: 20px; padding: 24px 22px; color: #fff; background: linear-gradient(150deg, #13284D 0%, #24477A 62%, #456DA1 100%); }
+.offer p { margin: 0; }
+.offer-tag { display: inline-block; background: #F2C98A; color: #13284D; font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.offer-price { margin-top: 14px !important; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.offer-price s { font-size: 26px; color: #A9B8CE; text-decoration-thickness: 2px; }
+.offer-price strong { font-family: var(--display); font-size: clamp(56px, 14vw, 76px); line-height: 1; color: #F2C98A; letter-spacing: -.02em; }
+.offer-price span { font-size: 16px; color: #D9E3F2; }
+.offer-save { margin-top: 6px !important; font-weight: 700; font-size: 17px; }
+.offer-promise { margin-top: 16px !important; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.1); font-size: 16px; }
+.offer-promise b { color: #F2C98A; }
+.offer-fine { margin-top: 12px !important; font-size: 14px; color: #D9E3F2; }
+.gets { display: grid; gap: 12px; }
+@media (min-width: 640px) { .gets { grid-template-columns: 1fr 1fr; } .gets .wide { grid-column: 1 / -1; } }
+.get { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 16px; padding: 18px 18px 16px; }
+.get .n { font-family: var(--display); font-size: 30px; line-height: 1; color: var(--gold); }
+.get h3 { margin: 8px 0 6px; font-size: 19px; }
+.get p { margin: 0; color: var(--muted); font-size: 15px; }
+.gets-note { margin-top: 14px; font-size: 15px; color: var(--muted); }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.timeline li { position: relative; padding: 0 0 22px 30px; border-left: 2px solid var(--line); margin-left: 8px; }
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before { content: ""; position: absolute; left: -9px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+.timeline li.big::before { background: var(--gold); width: 20px; height: 20px; left: -11px; }
+.timeline .when { display: block; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.timeline b { display: block; font-size: 17px; }
+.timeline span.t { color: var(--muted); font-size: 15px; }
+.markets { display: grid; gap: 10px; margin-top: 10px; }
+@media (min-width: 640px) { .markets { grid-template-columns: repeat(3, 1fr); } }
+.market { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.market strong { display: block; font-family: var(--display); font-size: 24px; color: var(--brand); line-height: 1.1; }
+.market span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
 </style>
 <script src="/paginas/google-em-5-dias.js" defer></script>
 </head>
-<body class="locked" data-page="portugal" data-market="em Portugal">
+<body class="locked" data-page="portugal-oferta" data-market="em Portugal">
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gate-form" autocomplete="on">
@@ -138,42 +171,45 @@ body.locked main { visibility: hidden; }
   <div class="brand"><picture class="top-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:52px;width:auto"></picture><span>Canguru Digital · Portugal</span></div>
 
   <p class="hello" id="hello"></p>
-  <p class="eyebrow">Anúncios em 5 Dias · Portugal</p>
-  <h1>Sua campanha de anúncios no ar em 5 dias úteis, com página e CRM inclusos</h1>
-  <p class="lede">Para negócios de serviço em Portugal que têm clientes satisfeitos e boas avaliações, mas ainda dependem de indicação para encher a agenda. Montamos a página que recebe os contatos, revisamos o seu perfil no Google, colocamos a campanha no ar e acompanhamos os primeiros 30 dias.</p>
+  <p class="eyebrow">Oferta da semana · Portugal</p>
+  <h1>Sua campanha no ar na sexta, dia&nbsp;12</h1>
+  <p class="lede">Para negócios de serviço em Portugal que têm clientes satisfeitos e boas avaliações, mas ainda dependem de indicação. Feche até quinta, 11/12, e na sexta você tem página, perfil no Google e campanha rodando, com 30 dias de acompanhamento.</p>
 
-  <div class="price" aria-label="Investimento e garantia">
-    <p class="feature-price"><strong>€450</strong> em pagamento único</p>
-    <p class="inc">Condição para quem fechar até quinta, 11/12. Depois, o valor volta a €490.</p>
-    <p class="inc">Uma página para o seu serviço, com formulário e WhatsApp, em que cada pedido cai direto no CRM. Revisão do Perfil da Empresa no Google. Uma campanha no Google ou no Instagram e Facebook, com o canal escolhido junto com você conforme o serviço e a verba. Medição dos contatos e 30 dias de ajustes. A verba de anúncios é à parte, paga por você direto à plataforma.</p>
-    <p class="guarantee">Se a campanha não estiver no ar em até 5 dias úteis depois de recebermos os acessos, devolvemos 100% do valor do pacote.</p>
-    <p class="deadline" data-until="2026-12-11">Com pagamento e acessos até quinta, 11/12, a página, o perfil e a campanha entram no ar na sexta, 12/12.</p>
+  <div class="offer" aria-label="Preço da oferta e garantia">
+    <p class="offer-tag">Só até quinta, 11/12</p>
+    <p class="offer-price"><s>€490</s> <strong>€440</strong> <span>pagamento único</span></p>
+    <p class="offer-save">Você economiza €50.</p>
+    <p class="offer-promise">Com pagamento e acessos até quinta, 11/12, <b>tudo entra no ar na sexta, 12/12</b>. Se não estiver no ar, devolvemos 100% do valor.</p>
+    <p class="offer-fine">Pagamento por cartão ou MB WAY. A verba de anúncios é à parte, paga por você direto ao Google ou à Meta.</p>
   </div>
   <div class="hero-cta">
-    <a class="btn js-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Falar com o Wesley no WhatsApp</a>
+    <a class="btn js-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Quero minha campanha no ar dia 12</a>
     <small>Me diga o serviço e a cidade.</small>
   </div>
 
+  <section aria-labelledby="recebe">
+    <h2 id="recebe">O que você recebe por €440</h2>
+    <div class="gets">
+      <div class="get"><span class="n">01</span><h3>Uma página para o seu serviço</h3><p>Feita para o serviço que você quer vender, com formulário e botão de WhatsApp. É para ela que a campanha leva quem clica.</p></div>
+      <div class="get"><span class="n">02</span><h3>CRM com cada pedido</h3><p>Cada pedido do formulário vira um card na hora, com a origem e a etapa. Ninguém se perde no WhatsApp.</p></div>
+      <div class="get"><span class="n">03</span><h3>Perfil no Google revisado</h3><p>Revisamos o seu Perfil da Empresa no Google, que é o que aparece quando procuram por você: serviços, fotos e botões de contato.</p></div>
+      <div class="get"><span class="n">04</span><h3>A campanha no ar</h3><p>No Google ou no Instagram e Facebook, com o canal escolhido junto com você conforme o serviço e a verba. Você aprova os textos antes.</p></div>
+      <div class="get wide"><span class="n">05</span><h3>30 dias de ajustes, com tudo na Bolsa</h3><p>A Bolsa é o sistema da nossa agência: painel com quanto foi investido e quantos contatos vieram, e o CRM com cada pedido. Acompanhamos os contatos, cortamos o que não traz marcação e, no fim, olhamos juntos os números.</p></div>
+    </div>
+    <p class="gets-note">Tudo isso por €440, em pagamento único, para quem fechar até quinta, 11/12.</p>
+  </section>
+
   <section aria-labelledby="passos">
-    <h2 id="passos">Como funcionam os 5 dias</h2>
-    <ol class="steps">
-      <li><b>Conversa no WhatsApp</b><span>Escolhemos um serviço, a região e o canal. Você paga por cartão ou MB WAY.</span></li>
-      <li><b>Acessos</b><span>Você libera o Perfil da Empresa no Google, a conta de anúncios e o Instagram. Eu mando o passo a passo.</span></li>
-      <li><b>Montagem</b><span>Fazemos a página com formulário ligado ao CRM, revisamos o perfil, escrevemos os anúncios e medimos os cliques no WhatsApp e no formulário. Você aprova os textos antes de publicar.</span></li>
-      <li><b>No ar em até 5 dias úteis</b><span>Página, perfil e campanha, contados a partir do recebimento dos acessos.</span></li>
-      <li><b>30 dias de ajustes</b><span>Acompanhamos os contatos, cortamos o que não traz marcação e, no fim, olhamos juntos os números.</span></li>
+    <h2 id="passos">Do sim até sexta, 12/12</h2>
+    <ol class="timeline">
+      <li><span class="when">Hoje, ou até quinta, 11/12</span><b>Conversa no WhatsApp</b><span class="t">Escolhemos o serviço, a região e o canal. Você paga por cartão ou MB WAY.</span></li>
+      <li><span class="when">Logo em seguida</span><b>Acessos</b><span class="t">Você libera o Perfil da Empresa no Google, a conta de anúncios e o Instagram. Eu mando o passo a passo.</span></li>
+      <li><span class="when">Até sexta, 12/12</span><b>Montagem e aprovação</b><span class="t">Fazemos a página com formulário ligado ao CRM, revisamos o perfil e escrevemos os anúncios. Você aprova os textos.</span></li>
+      <li class="big"><span class="when">Sexta, 12/12</span><b>Tudo no ar</b><span class="t">Página, perfil e campanha rodando, com cada clique no WhatsApp e no formulário medido.</span></li>
+      <li><span class="when">Os 30 dias seguintes</span><b>Ajustes</b><span class="t">Acompanhamos os contatos na Bolsa e ajustamos a campanha.</span></li>
     </ol>
   </section>
 
-  <section class="bolsa" aria-labelledby="bolsa">
-    <h2 id="bolsa">Você acompanha tudo na Bolsa</h2>
-    <p>A Bolsa é o sistema da nossa agência. Durante os 30 dias, você tem acesso a:</p>
-    <ul>
-      <li><b>Painel da campanha</b><span>Quanto foi investido e quantos contatos vieram dos anúncios, num lugar só.</span></li>
-      <li><b>CRM incluso</b><span>Cada pedido do formulário vira um card na hora, com a origem e a etapa. Ninguém se perde no WhatsApp.</span></li>
-    </ul>
-    <p class="note">Você vê os números sem precisar perguntar. Depois dos 30 dias, o acesso continua só se você seguir com a gestão mensal.</p>
-  </section>
 
   <!-- CASOS: cartões em HTML com os números dos prints do Gerenciador do Meta. Para trocar ou incluir um caso, edite um <article class="case-item">.
        O bloco some sozinho se ficar sem nenhum caso. -->
@@ -217,24 +253,28 @@ body.locked main { visibility: hidden; }
 
   <section class="about" aria-labelledby="quem">
     <h2 id="quem">Quem faz</h2>
-    <p>Sou Wesley Camelo. Fundei a Canguru Digital no Brasil em 2018 e ainda monto e acompanho pessoalmente as campanhas de Google e Meta. Cuido da estratégia inteira: onde o cliente encontra você e o que acontece depois que ele manda mensagem.</p>
-    <div class="facts"><span>Brasil, desde 2018</span><span>Estados Unidos, desde 2026</span><span>Europa, desde dezembro de 2026</span></div>
+    <p>Sou Wesley Camelo, fundador da Canguru Digital. Desde 2018 monto campanhas de Google e Meta para negócios de serviço no Brasil. Em 2026 levamos o mesmo método para os Estados Unidos e, agora, para a Europa. A sua campanha eu monto e acompanho pessoalmente, da página ao contato que chega no seu WhatsApp.</p>
+    <div class="markets">
+      <div class="market"><strong>Brasil</strong><span>Canguru Digital, desde 2018</span></div>
+      <div class="market"><strong>Estados Unidos</strong><span>Joey Growth, desde 2026</span></div>
+      <div class="market"><strong>Europa</strong><span>Portugal, Reino Unido e Irlanda, desde dezembro de 2026</span></div>
+    </div>
   </section>
 
   <section class="faq" aria-labelledby="faq">
     <h2 id="faq">Perguntas frequentes</h2>
-    <details><summary>Quanto preciso investir em anúncios?</summary><p>Combinamos na conversa, conforme o serviço e a cidade. Dá para começar com cerca de €10 por dia. A verba é paga por você direto ao Google ou à Meta, e dá para ajustar ou pausar quando quiser.</p></details>
+    <details><summary>Quanto preciso investir em anúncios?</summary><p>Combinamos na conversa, conforme o serviço e a cidade. Dá para começar com €5 por dia. A verba é paga por você direto ao Google ou à Meta, e dá para ajustar ou pausar quando quiser.</p></details>
     <details><summary>Google ou Instagram?</summary><p>Google, quando as pessoas já pesquisam o serviço, como "alisamento brasileiro em Lisboa". Instagram e Facebook, quando o trabalho vende pela foto. Escolhemos o canal juntos, conforme o serviço e a verba. Começamos por um; o segundo entra com escopo combinado.</p></details>
     <details><summary>Preciso ter site?</summary><p>Não. A página está incluída: fazemos uma página simples para o serviço, com formulário e WhatsApp, e cada pedido cai direto no CRM.</p></details>
-    <details><summary>Vocês garantem clientes?</summary><p>Não. Garantimos o prazo: página e campanha no ar em até 5 dias úteis, ou devolvemos 100%. Depois, são 30 dias de ajustes com os números à vista na Bolsa.</p></details>
-    <details><summary>E depois dos 30 dias?</summary><p>Olhamos juntos quanto foi investido e o que voltou. Você decide se continua. Se seguir com a gestão mensal em até 30 dias, os €450 são abatidos do primeiro mês.</p></details>
+    <details><summary>Vocês garantem clientes?</summary><p>Não. Garantimos o prazo: com pagamento e acessos até quinta, 11/12, página e campanha no ar na sexta, 12/12, ou devolvemos 100%. Depois, são 30 dias de ajustes com os números à vista na Bolsa.</p></details>
+    <details><summary>E depois dos 30 dias?</summary><p>Olhamos juntos quanto foi investido e o que voltou. Você decide se continua. Se seguir com a gestão mensal em até 30 dias, os €440 são abatidos do primeiro mês.</p></details>
   </section>
 
   <div class="cta">
     <h2>Qual serviço você quer divulgar primeiro?</h2>
     <p class="muted">Me mande o serviço e a cidade. Respondo com a campanha que eu faria.</p>
     <a class="btn js-wa" href="https://wa.me/5511994075149" target="_blank" rel="noopener">Falar com o Wesley no WhatsApp</a>
-    <p class="sig">Wesley Camelo · Canguru Digital · WhatsApp (11) 99407-5149<br><a href="mailto:contato@cangurudigital.com.br?subject=An%C3%BAncios%20em%205%20Dias%20%7C%20Portugal">contato@cangurudigital.com.br</a> · <a id="site-link" href="https://www.cangurudigital.com.br/" target="_blank" rel="noopener">cangurudigital.com.br</a></p>
+    <p class="sig">Wesley Camelo · Canguru Digital · WhatsApp (11) 99407-5149<br><a href="mailto:contato@cangurudigital.com.br?subject=Campanha%20no%20ar%20dia%2012%20%7C%20Portugal">contato@cangurudigital.com.br</a> · <a id="site-link" href="https://www.cangurudigital.com.br/" target="_blank" rel="noopener">cangurudigital.com.br</a></p>
   </div>
   <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture>Canguru Digital</footer>
 </main>
