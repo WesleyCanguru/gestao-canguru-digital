@@ -12,7 +12,7 @@ export const PAGES: Record<string, { agency: number; path: string; label: string
   portugal: { agency: 1, path: '/portugal', label: 'Campanha no ar dia 12', niche: 'Portugal' },
   'reino-unido': { agency: 1, path: '/reino-unido', label: 'Campanha no ar dia 12', niche: 'Reino Unido' },
   irlanda: { agency: 1, path: '/irlanda', label: 'Campanha no ar dia 12', niche: 'Irlanda' },
-  'portugal-oferta': { agency: 1, path: '/portugal-oferta', label: 'Oferta €440 (quem recebeu €490)', niche: 'Portugal €440' },
+  'portugal-oferta': { agency: 1, path: '/portugal-oferta', label: 'Oferta €400 (quem recebeu €490)', niche: 'Portugal €400' },
 };
 export const pagesForAgency = (agencyId?: number | null) => Object.entries(PAGES).filter(([, p]) => p.agency === agencyId);
 
