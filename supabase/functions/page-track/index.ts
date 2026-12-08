@@ -20,7 +20,7 @@ const PAGES: Record<string, { agency: number; label: string }> = {
   portugal: { agency: 1, label: "Campanha no ar dia 12 (Portugal)" },
   "reino-unido": { agency: 1, label: "Campanha no ar dia 12 (Reino Unido)" },
   irlanda: { agency: 1, label: "Campanha no ar dia 12 (Irlanda)" },
-  "portugal-oferta": { agency: 1, label: "Oferta €440 (Portugal, quem recebeu €490)" },
+  "portugal-oferta": { agency: 1, label: "Oferta €400 (Portugal, quem recebeu €490)" },
 };
 
 const clip = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
