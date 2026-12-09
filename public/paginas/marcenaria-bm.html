@@ -1,132 +1,230 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Apresentação da Canguru Digital para a Marcenaria BM.">
-  <title>Marcenaria BM | Canguru Digital</title>
-  <link rel="stylesheet" href="/paginas/personalizadas.css">
-  <script src="/paginas/google-em-5-dias.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marcenaria BM | Canguru Digital</title>
+<meta name="description" content="Apresentação da Canguru Digital para a Marcenaria BM.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Página comercial com acesso por nome. ?preview abre sem registrar a visita. ?n=Nome pré-preenche o portão.
+   Gerada a partir de um modelo único: Portugal, Reino Unido e Irlanda mudam só preço, país e vocabulário. */
+:root {
+  --bg: #F5F7FB; --paper: #FFFFFF; --ink: #13284D; --muted: #56647C; --line: #DCE3EE;
+  --brand: #456DA1; --brand-soft: #E9EFF8; --gold: #9A6A22; --ok: #1F7A4D; --wa: #15803D;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.brand picture, .foot-logo { display: block; line-height: 0; }
+.foot-logo { margin: 0 auto 12px; width: max-content; }
+.brand span { font-size: 13px; color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); margin-top: 10px; letter-spacing: -.01em; }
+h2 { font-size: clamp(22px, 4vw, 28px); margin-bottom: 14px; }
+h3 { font-size: 17px; font-family: var(--body); font-weight: 700; }
+.lede { font-size: 18px; color: var(--muted); margin: 14px 0 0; max-width: 620px; }
+.hello { font-size: 15px; color: var(--brand); font-weight: 600; margin: 24px 0 0; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 18px 0 0; }
+section { margin-top: 48px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.price { margin-top: 22px; border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--paper); }
+.feature-price { margin: 0 0 6px; color: var(--ink); font-size: 19px; }
+.feature-price strong { color: var(--brand); font-size: 28px; font-family: var(--display); }
+.price .inc { color: var(--muted); font-size: 15px; }
+.price .guarantee { font-weight: 700; }
+.deadline { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--brand-soft); font-size: 15px; }
+.hero-cta { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.hero-cta small { color: var(--muted); font-size: 14px; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.steps li { counter-increment: s; position: relative; padding-left: 46px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: var(--paper); font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+.steps li b { display: block; }
+.steps li span { color: var(--muted); font-size: 15px; }
+.bolsa { background: var(--brand-soft); border-radius: 18px; padding: 24px 20px; }
+.bolsa ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+.bolsa li { background: var(--paper); border-radius: 14px; padding: 12px 16px; }
+.bolsa li b { display: block; }
+.bolsa li span { color: var(--muted); font-size: 15px; }
+.bolsa .note { font-size: 14px; color: var(--muted); margin: 0; }
+.cases-intro { color: var(--muted); font-size: 15px; margin: -6px 0 14px; }
+.cases { display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+@media (min-width: 640px) { .cases { grid-auto-columns: calc(50% - 6px); } }
+.case-item { margin: 0; scroll-snap-align: start; border-radius: 16px; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 6px; min-height: 210px;
+  background: linear-gradient(150deg, #13284D 0%, #24477A 62%, #456DA1 100%); color: #FFFFFF; border: 1px solid rgba(255,255,255,.08); }
+.case-item p { margin: 0; }
+.case-num { font-family: var(--display); font-weight: 600; font-size: clamp(48px, 11vw, 64px); line-height: 1; letter-spacing: -.02em; color: #F2C98A; }
+.case-what { font-size: 17px; line-height: 1.35; font-weight: 600; margin-top: 4px; }
+.case-who { margin-top: auto !important; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); font-size: 14px; color: #D9E3F2; }
+.case-who b { color: #FFFFFF; }
+.case-when { font-size: 13px; color: #A9B8CE; }
+.cases-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.cases-nav .arrows { display: flex; gap: 8px; }
+.cases-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 18px; cursor: pointer; font-family: inherit; }
+.cases-nav button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.about { display: grid; gap: 6px; }
+.about .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.about .facts span { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; color: var(--muted); }
+.faq details { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; margin-bottom: 10px; }
+.faq summary { cursor: pointer; font-weight: 700; padding: 14px 0; list-style: none; position: relative; padding-right: 28px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 0; top: 12px; font-size: 20px; color: var(--brand); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq details p { color: var(--muted); font-size: 15px; padding-bottom: 14px; margin: 0; }
+.cta { margin-top: 48px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 20px; text-align: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--wa); color: #fff; font-weight: 700; text-decoration: none; padding: 14px 22px; border-radius: 12px; font-size: 16px; min-height: 48px; border: 0; cursor: pointer; font-family: inherit; }
+.btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sig { margin-top: 18px; font-size: 14px; color: var(--muted); }
+.sig a { color: var(--brand); }
+footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }
+
+/* Barra fixa do WhatsApp no celular */
+.wa-bar { display: none; }
+@media (max-width: 639px) {
+  .wa-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(19, 40, 77, .08); }
+  .wa-bar .btn { width: 100%; }
+  body:not(.locked) .wrap { padding-bottom: 110px; }
+}
+body.locked .wa-bar { display: none; }
+
+/* Portão de nome */
+.gate { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.gate[hidden] { display: none; }
+.gate-box { width: 100%; max-width: 420px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px; }
+.gate-box h2 { margin: 16px 0 6px; }
+.gate-logo { display: block; line-height: 0; }
+.gate-box p { color: var(--muted); font-size: 15px; }
+.gate-box label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+.gate-box input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.gate-box .btn { width: 100%; margin-top: 14px; background: var(--brand); }
+.gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
+.gate-box .fine { font-size: 13px; margin: 12px 0 0; }
+body.locked main { visibility: hidden; }
+
+/* Oferta da semana (até 11/12/2026): preço riscado, entregáveis em destaque e linha do tempo até sábado, 12/12 */
+.offer { margin-top: 24px; border-radius: 20px; padding: 24px 22px; color: #fff; background: linear-gradient(150deg, #13284D 0%, #24477A 62%, #456DA1 100%); }
+.offer p { margin: 0; }
+.offer-tag { display: inline-block; background: #F2C98A; color: #13284D; font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.offer-price { margin-top: 14px !important; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.offer-price s { font-size: 26px; color: #A9B8CE; text-decoration-thickness: 2px; }
+.offer-price strong { font-family: var(--display); font-size: clamp(56px, 14vw, 76px); line-height: 1; color: #F2C98A; letter-spacing: -.02em; }
+.offer-price span { font-size: 16px; color: #D9E3F2; }
+.offer-save { margin-top: 6px !important; font-weight: 700; font-size: 17px; }
+.offer-promise { margin-top: 16px !important; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.1); font-size: 16px; }
+.offer-promise b { color: #F2C98A; }
+.offer-fine { margin-top: 12px !important; font-size: 14px; color: #D9E3F2; }
+.gets { display: grid; gap: 12px; }
+@media (min-width: 640px) { .gets { grid-template-columns: 1fr 1fr; } .gets .wide { grid-column: 1 / -1; } }
+.get { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--brand); border-radius: 16px; padding: 18px 18px 16px; }
+.get .n { font-family: var(--display); font-size: 30px; line-height: 1; color: var(--gold); }
+.get h3 { margin: 8px 0 6px; font-size: 19px; }
+.get p { margin: 0; color: var(--muted); font-size: 15px; }
+.gets-note { margin-top: 14px; font-size: 15px; color: var(--muted); }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.timeline li { position: relative; padding: 0 0 22px 30px; border-left: 2px solid var(--line); margin-left: 8px; }
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before { content: ""; position: absolute; left: -9px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+.timeline li.big::before { background: var(--gold); width: 20px; height: 20px; left: -11px; }
+.timeline .when { display: block; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.timeline b { display: block; font-size: 17px; }
+.timeline span.t { color: var(--muted); font-size: 15px; }
+.markets { display: grid; gap: 10px; margin-top: 10px; }
+@media (min-width: 640px) { .markets { grid-template-columns: repeat(3, 1fr); } }
+.market { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.market strong { display: block; font-family: var(--display); font-size: 24px; color: var(--brand); line-height: 1.1; }
+.market span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+</style>
+<script src="/paginas/google-em-5-dias.js" defer></script>
 </head>
 <body class="locked" data-page="marcenaria-bm" data-whatsapp="5511982350863" data-whatsapp-message="Vi a apresentação da Marcenaria BM e quero conversar sobre os planos.">
-  <section id="gate" class="gate" aria-labelledby="gate-title" hidden>
-    <div class="gate-card">
-      <img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221">
-      <h1 id="gate-title">Uma apresentação para a Marcenaria BM</h1>
-      <p>Informe seu nome para abrir a apresentação.</p>
-      <form id="gate-form">
-        <label for="gate-name">Seu nome</label>
-        <input id="gate-name" name="name" autocomplete="name" minlength="2" maxlength="80" required>
-        <p id="gate-err" role="alert"></p>
-        <button class="button" type="submit">Ver apresentação</button>
-      </form>
+<div class="gate" id="gate" hidden>
+  <form class="gate-box" id="gate-form" autocomplete="on">
+    <picture class="gate-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:44px;width:auto"></picture>
+    <h2>Digite seu nome para ver a apresentação</h2>
+    <p>Preparei esta página para a Marcenaria BM.</p>
+    <label for="gate-name">Seu nome</label>
+    <input id="gate-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Ex.: Mailson">
+    <div class="err" id="gate-err" role="alert"></div>
+    <button class="btn" type="submit">Ver a página</button>
+    <p class="fine">Fica registrado o nome e o tempo de leitura nesta página.</p>
+  </form>
+</div>
+<main class="wrap">
+  <div class="brand"><picture class="top-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:52px;width:auto"></picture><span>Canguru Digital · Marcenaria BM</span></div>
+  <p class="hello" id="hello"></p>
+  <p class="eyebrow">Uma condição para o pessoal do Everyday</p>
+  <h1>Mais gente vendo os móveis que vocês já entregam.</h1>
+  <p class="lede">Conheci a Marcenaria BM pelo mural do Everyday e gostei do perfil de vocês no Instagram. Dá para começar pelas fotos dos projetos já entregues e levar quem se interessa direto ao WhatsApp para pedir orçamento.</p>
+  <div class="hero-cta">
+    <a class="btn" href="#planos">Ver planos e valores</a>
+    <small>Condição especial para vizinhos e amigos próximos.</small>
+  </div>
+  <section aria-labelledby="planos">
+    <h2 id="planos">Planos mensais</h2>
+    <div class="gets">
+      <article class="get">
+        <h3>Gestão de Instagram</h3>
+        <p class="offer-price"><strong>R$ 1.500</strong> <span>por mês</span></p>
+        <p>Planejamos, criamos e publicamos conteúdo usando as fotos e os vídeos dos móveis que vocês entregam. Vocês aprovam tudo pela Bolsa.</p>
+      </article>
+      <article class="get">
+        <h3>Gestão de anúncios</h3>
+        <p class="offer-price"><strong>R$ 2.000</strong> <span>por mês</span></p>
+        <p>Montamos e ajustamos campanhas no Google ou na Meta, conforme o serviço e a região que vocês querem atender. A meta é gerar pedidos de orçamento.</p>
+      </article>
+      <article class="get wide">
+        <h3>Plano completo · Instagram + anúncios</h3>
+        <p class="offer-price"><strong>R$ 3.000</strong> <span>por mês</span></p>
+        <p>A gente cuida das publicações e dos anúncios em conjunto. Escolhemos quais trabalhos mostrar no perfil e quais divulgar para gerar pedidos de orçamento.</p>
+      </article>
+    </div>
+    <p class="gets-note">A verba de anúncios é à parte e paga direto ao Google ou à Meta.</p>
+  </section>
+  <section aria-labelledby="site">
+    <h2 id="site">Site institucional completo</h2>
+    <p class="lede">Reúne os serviços e o portfólio da marcenaria, com formulário e botão de WhatsApp para pedir orçamento. O endereço também pode ficar na bio e no Perfil da Empresa no Google.</p>
+    <div class="offer" aria-label="Valores do site">
+      <p class="offer-tag">Site junto com o plano completo</p>
+      <p class="offer-price"><s>R$ 3.000</s> <strong>R$ 2.100</strong> <span>pagamento único</span></p>
+      <p class="offer-save">30% de desconto no site. Avulso, o site custa R$ 3.000.</p>
+      <p class="offer-fine">Contratando o site junto com qualquer plano que tenha anúncios, as páginas específicas das campanhas ficam inclusas. Criamos essas páginas conforme os serviços que vocês forem divulgar, como cozinhas planejadas ou dormitórios sob medida.</p>
     </div>
   </section>
-
-  <div class="presentation">
-    <header class="masthead wrap">
-      <img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221">
-      <span>Preparada para a Marcenaria BM</span>
-    </header>
-
-    <main>
-      <section class="hero wrap" aria-labelledby="intro">
-        <div>
-          <p id="hello" class="eyebrow"></p>
-          <h1 id="intro">Mais gente vendo os móveis que vocês já entregam.</h1>
-          <p class="intro">Conheci a Marcenaria BM pelo mural do Everyday e gostei do perfil de vocês no Instagram. Dá para começar pelas fotos dos projetos já entregues e levar quem se interessa direto ao WhatsApp para pedir orçamento.</p>
-          <a class="button" href="#planos">Ver planos e valores</a>
-        </div>
-        <aside aria-labelledby="caminho" class="journey">
-          <h2 id="caminho">Do primeiro contato ao orçamento</h2>
-          <dl>
-            <dt>Instagram</dt><dd>Mostrar ambientes prontos e detalhes do acabamento.</dd>
-            <dt>Google</dt><dd>Aparecer para quem já está pesquisando móveis planejados.</dd>
-            <dt>WhatsApp</dt><dd>Receber a foto do ambiente, o tipo de móvel e a região do projeto.</dd>
-          </dl>
-        </aside>
-      </section>
-
-      <section class="section wrap" id="planos" aria-labelledby="planos-title">
-        <h2 id="planos-title">Planos mensais</h2>
-        <p class="terms">Estes valores são uma condição especial que faço para vizinhos e amigos próximos, como o pessoal que conheci no Everyday. Vocês podem começar pela frente que fizer mais sentido para a marcenaria.</p>
-        <div class="plans">
-          <article>
-            <h3>Gestão de Instagram</h3>
-            <p class="price">R$ 1.500 <span>/ mês</span></p>
-            <p>Para manter o perfil ativo com projetos que a equipe já entregou.</p>
-            <ul>
-              <li>Planejamento de conteúdo para a marcenaria</li>
-              <li>Criação e publicação com as fotos e vídeos dos projetos</li>
-              <li>Aprovação dos conteúdos na Bolsa</li>
-            </ul>
-          </article>
-          <article>
-            <h3>Gestão de anúncios</h3>
-            <p class="price">R$ 2.000 <span>/ mês</span></p>
-            <p>Para atrair pedidos de orçamento na região que a marcenaria atende.</p>
-            <ul>
-              <li>Campanhas no Google e/ou no Instagram, conforme o objetivo</li>
-              <li>Definição de serviços, público e área de atendimento</li>
-              <li>Acompanhamento e ajustes na Bolsa</li>
-            </ul>
-          </article>
-          <article class="combined">
-            <h3>Plano completo · Instagram + anúncios</h3>
-            <p class="price">R$ 3.000 <span>/ mês</span></p>
-            <p>Para cuidar das publicações e usar os projetos em campanhas.</p>
-            <ul>
-              <li>Tudo da gestão de Instagram e da gestão de anúncios</li>
-              <li>Planejamento conjunto para escolher quais projetos publicar e anunciar</li>
-              <li>Conteúdo e campanhas acompanhados na Bolsa</li>
-            </ul>
-          </article>
-        </div>
-        <p class="budget">Nos planos com anúncios, a verba de mídia é paga à parte, direto à plataforma.</p>
-      </section>
-
-      <section class="section wrap" aria-labelledby="site-title">
-        <div class="site-offer">
-          <div>
-            <h2 id="site-title">Site institucional completo</h2>
-            <p>Um endereço para colocar na bio e no Perfil da Empresa no Google. Quem busca móveis planejados em Guarulhos pode ver os projetos da marcenaria e pedir orçamento por formulário ou pelo WhatsApp.</p>
-            <p><strong>Páginas de campanha inclusas</strong> quando o site é contratado junto com um plano de anúncios. Conforme as campanhas avançam, criamos páginas específicas para os serviços divulgados, como cozinhas planejadas ou dormitórios sob medida.</p>
-          </div>
-          <div class="site-price">
-            <p class="price">R$ 3.000</p>
-            <p class="budget">Projeto avulso</p>
-            <p class="price discount">R$ 2.100</p>
-            <p class="budget">Site com o plano completo · 30% de desconto</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section wrap" aria-labelledby="como">
-        <h2 id="como">Como trabalhamos</h2>
-        <ol class="steps">
-          <li><h3>Definimos o foco</h3><p>Escolhemos os serviços, as regiões atendidas e os projetos que melhor mostram o trabalho da Marcenaria BM.</p></li>
-          <li><h3>Preparamos e aprovamos</h3><p>Organizamos os materiais e apresentamos na Bolsa os conteúdos e as campanhas do plano escolhido.</p></li>
-          <li><h3>Publicamos e ajustamos</h3><p>Acompanhamos as campanhas e os pedidos de orçamento para ajustar o que está sendo divulgado.</p></li>
-        </ol>
-      </section>
-
-      <section class="section wrap" aria-labelledby="quem">
-        <div class="about">
-          <h2 id="quem">Quem somos</h2>
-          <p>Sou Wesley Camelo, fundador da Canguru Digital. Desde 2018, nossa equipe trabalha com conteúdo e anúncios para negócios de serviços. Começamos no Brasil e hoje também atuamos nos Estados Unidos com a Joey Growth e na Europa, com prospecção e atendimento em Portugal, no Reino Unido e na Irlanda.</p>
-          <p>Com a Marcenaria BM, a conversa é direto comigo. A equipe cuida da execução e vocês acompanham o trabalho pela Bolsa, nosso painel de aprovações e acompanhamento.</p>
-        </div>
-      </section>
-
-      <section class="section wrap" aria-labelledby="contato">
-        <div class="contact">
-          <h2 id="contato">Vamos conversar sobre a Marcenaria BM?</h2>
-          <a class="button js-wa" href="https://wa.me/5511982350863" target="_blank" rel="noopener noreferrer">Falar com o Wesley no WhatsApp</a>
-        </div>
-      </section>
-    </main>
-    <footer class="wrap"><a id="site-link" href="https://cangurudigital.com.br/" target="_blank" rel="noopener noreferrer">Canguru Digital</a></footer>
+  <section aria-labelledby="passos">
+    <h2 id="passos">Como a gente trabalha</h2>
+    <ol class="timeline">
+      <li><b>Escolhemos o foco</b><span class="t">Definimos os serviços, as regiões atendidas e os projetos que melhor mostram o trabalho da Marcenaria BM.</span></li>
+      <li><b>Preparamos e aprovamos</b><span class="t">Organizamos as fotos e os vídeos. Vocês acompanham e aprovam o trabalho pela Bolsa.</span></li>
+      <li><b>Publicamos e ajustamos</b><span class="t">Nos planos com anúncios, acompanhamos os pedidos de orçamento para ajustar o que está sendo divulgado.</span></li>
+    </ol>
+  </section>
+  <section class="about" aria-labelledby="quem">
+    <h2 id="quem">Quem faz</h2>
+    <p>Sou Wesley Camelo, fundador da Canguru Digital. Desde 2018, nossa equipe produz conteúdo e monta campanhas para negócios de serviços. Com a Marcenaria BM, a conversa é direto comigo, e vocês acompanham o trabalho pela Bolsa.</p>
+    <div class="markets">
+      <div class="market"><strong>Brasil</strong><span>Canguru Digital, desde 2018</span></div>
+      <div class="market"><strong>Estados Unidos</strong><span>Joey Growth, desde 2026</span></div>
+      <div class="market"><strong>Europa</strong><span>Portugal, Reino Unido e Irlanda</span></div>
+    </div>
+  </section>
+  <div class="cta">
+    <h2>Vamos escolher por onde começar?</h2>
+    <a class="btn js-wa" href="https://wa.me/5511982350863" target="_blank" rel="noopener noreferrer">Falar com o Wesley no WhatsApp</a>
   </div>
+  <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture><a id="site-link" href="https://cangurudigital.com.br/" target="_blank" rel="noopener noreferrer">Canguru Digital</a></footer>
+</main>
 </body>
 </html>
