@@ -36,6 +36,7 @@ h3 { font-size: 1.12rem; line-height: 1.32; }
 .journey dt { font-weight: 700; margin-top: 15px; padding-top: 12px; border-top: 1px solid #ffffff45; }
 .journey dd { margin: 4px 0 0; line-height: 1.5; color: #ecf1f5; }
 .section { padding-block: clamp(30px, 5vw, 62px); border-top: 1px solid var(--line); }
+.terms { max-width: 46rem; margin-top: 12px; }
 .plans, .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 .plans article { padding: clamp(16px, 2.3vw, 28px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .plans .combined { border-top: 4px solid var(--accent); }
@@ -48,6 +49,7 @@ h3 { font-size: 1.12rem; line-height: 1.32; }
 .site-offer p, .about p { margin-top: 12px; }
 .site-offer .site-price { align-self: center; }
 .site-offer .site-price .budget { margin-top: 0; }
+.site-price .discount { margin-top: 18px; color: var(--brand); }
 .steps { list-style: none; padding: 0; margin-bottom: 0; }
 .steps li { border-top: 2px solid var(--line); padding-top: 14px; }
 .steps p { margin-top: 8px; }
