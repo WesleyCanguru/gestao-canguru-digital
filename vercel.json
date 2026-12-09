@@ -33,6 +33,10 @@
       "destination": "/paginas/irlanda.html"
     },
     {
+      "source": "/apresentacao/marcenaria-bm",
+      "destination": "/paginas/marcenaria-bm.html"
+    },
+    {
       "source": "/g/:slug",
       "destination": "/api/share?path=g/:slug"
     },
