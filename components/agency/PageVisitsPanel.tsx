@@ -8,7 +8,7 @@ import { supabase, useAuth } from '../../lib/supabase';
 import { getAppUrl } from '../../lib/appUrl';
 import { geoLabel } from '../../lib/geo';
 
-export type PageGroup = 'brasil' | 'exterior';
+export type PageGroup = 'brasil' | 'exterior' | 'personalizadas';
 
 export interface PageMeta {
   agency: number;
@@ -24,6 +24,16 @@ export interface PageMeta {
 /** Páginas comerciais com portão de nome (arquivos em public/paginas, rastreio pela função page-track).
  *  Uma página por nicho. Página nova: duplicar o HTML e acrescentar o slug aqui E em PAGES da função page-track. */
 export const PAGES: Record<string, PageMeta> = {
+  'marcenaria-bm': {
+    agency: 1,
+    path: '/apresentacao/marcenaria-bm',
+    label: 'Marcenaria BM',
+    niche: 'Móveis planejados',
+    audience: 'Apresentação personalizada · Guarulhos',
+    group: 'personalizadas',
+    code: 'BM',
+    tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
+  },
   advocacia: {
     agency: 1,
     path: '/advocacia',

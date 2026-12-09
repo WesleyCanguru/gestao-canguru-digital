@@ -3,7 +3,9 @@
   var market = document.body.dataset.market;
   var API = "https://wtzphiyybitcucwkfpgv.supabase.co/functions/v1/page-track";
   var KEY = "cg-page-visitor";
-  var WA = "https://wa.me/5511994075149";
+  var phone = document.body.dataset.whatsapp || "5511994075149";
+  var whatsappMessage = document.body.dataset.whatsappMessage;
+  var WA = "https://wa.me/" + phone;
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -61,7 +63,8 @@
     var first = me.name.split(/\s+/).slice(0, 2).join(" ");
     document.getElementById("hello").textContent = noTrack ? "Prévia (sem rastreio)" : "Olá, " + first + ".";
     var intro = noTrack ? "Olá, Wesley." : "Olá, Wesley. Aqui é " + me.name + ".";
-    var href = WA + "?text=" + encodeURIComponent(intro + " Vi a página da campanha no ar dia 12 " + market + " e quero fechar. Meu serviço é: ");
+    var message = whatsappMessage || "Vi a página da campanha no ar dia 12 " + market + " e quero fechar. Meu serviço é: ";
+    var href = WA + "?text=" + encodeURIComponent(intro + " " + message);
     Array.prototype.forEach.call(document.querySelectorAll(".js-wa"), function (a) {
       a.href = href;
       a.addEventListener("click", function () { send({ event: "whatsapp_click" }); });

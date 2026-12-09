@@ -12,6 +12,7 @@ const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[�
 const GROUP_INFO: { id: PageGroup; title: string; subtitle: string }[] = [
   { id: 'brasil', title: 'Brasil · Advocacia', subtitle: 'Apresentação institucional para escritórios de advocacia' },
   { id: 'exterior', title: 'Exterior · Campanha no ar dia 12', subtitle: 'Páginas por país e condição para brasileiros no exterior' },
+  { id: 'personalizadas', title: 'Apresentações personalizadas', subtitle: 'Páginas preparadas para cada negócio' },
 ];
 
 /** Comercial > Páginas de apresentação: resumo geral, busca/filtro por mercado e lista recolhida por página. */
@@ -83,6 +84,7 @@ export const PaginasTab: React.FC = () => {
     todas: pages.length,
     brasil: pages.filter(([, m]) => m.group === 'brasil').length,
     exterior: pages.filter(([, m]) => m.group === 'exterior').length,
+    personalizadas: pages.filter(([, m]) => m.group === 'personalizadas').length,
   }), [pages]);
 
   return (
@@ -91,7 +93,7 @@ export const PaginasTab: React.FC = () => {
         <div>
           <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Páginas de apresentação</h2>
           <p className="text-sm text-gray-500 mt-1">
-            Links organizados por mercado para enviar no primeiro contato. Clique em uma página para ver quem abriu e o tempo de leitura.
+            Apresentações por mercado e por negócio. Abra uma página para acompanhar os acessos e o tempo de leitura.
           </p>
         </div>
         <button
@@ -134,11 +136,12 @@ export const PaginasTab: React.FC = () => {
           </div>
 
           <div className={`${card} p-3 flex flex-wrap items-center justify-between gap-3`}>
-            <div className="flex flex-wrap items-center gap-1 bg-gray-50 rounded-xl p-1 border border-gray-100" role="group" aria-label="Filtrar por mercado">
+            <div className="flex flex-wrap items-center gap-1 bg-gray-50 rounded-xl p-1 border border-gray-100" role="group" aria-label="Filtrar apresentações">
               {([
                 ['todas', `Todas (${groupCounts.todas})`],
                 ['brasil', `Brasil · Advocacia (${groupCounts.brasil})`],
                 ['exterior', `Exterior · Campanha dia 12 (${groupCounts.exterior})`],
+                ['personalizadas', `Personalizadas (${groupCounts.personalizadas})`],
               ] as const).map(([id, text]) => (
                 <button
                   key={id}
