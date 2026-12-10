@@ -19,6 +19,7 @@ export interface PageMeta {
   group: PageGroup;
   code: string;
   tone: string;
+  trackVisits?: boolean;
 }
 
 /** Páginas comerciais com portão de nome (arquivos em public/paginas, rastreio pela função page-track).
@@ -42,6 +43,7 @@ export const PAGES: Record<string, PageMeta> = {
     audience: 'Apresentação personalizada · Guarulhos',
     group: 'personalizadas',
     code: 'CJ',
+    trackVisits: false,
     tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
   },
   advocacia: {
@@ -177,6 +179,7 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
   const { agencyId } = useAuth();
   const page = PAGES[slug];
   const isAllowed = !!page && page.agency === agencyId;
+  const trackVisits = page?.trackVisits !== false;
 
   const [ownRows, setOwnRows] = useState<PageVisitRow[]>([]);
   const [ownLoading, setOwnLoading] = useState(externalRows === undefined);
@@ -188,11 +191,11 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (initialFilter) setExpanded(true);
-  }, [initialFilter]);
+    if (initialFilter && trackVisits) setExpanded(true);
+  }, [initialFilter, trackVisits]);
 
   useEffect(() => {
-    if (externalRows !== undefined || !agencyId || !isAllowed) return;
+    if (externalRows !== undefined || !agencyId || !isAllowed || !trackVisits) return;
     let active = true;
     (async () => {
       setOwnLoading(true);
@@ -208,7 +211,7 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
       setOwnLoading(false);
     })();
     return () => { active = false; };
-  }, [agencyId, slug, isAllowed, reload, externalRows]);
+  }, [agencyId, slug, isAllowed, reload, externalRows, trackVisits]);
 
   const rows = externalRows !== undefined ? externalRows : ownRows;
   const loading = externalRows !== undefined ? !!externalLoading : ownLoading;
@@ -229,6 +232,7 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
   const waCount = people.filter(p => p.wa > 0).length;
   const siteCount = people.filter(p => p.site > 0).length;
   const fullUrl = `${getAppUrl()}${page.path}`;
+  const Heading = trackVisits ? 'button' : 'div';
 
   const copyLink = () => {
     navigator.clipboard?.writeText(fullUrl).then(() => {
@@ -245,10 +249,8 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
   return (
     <section aria-label={page.label}>
       <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-gray-50/40 transition-colors">
-        <button
-          type="button"
-          onClick={() => setExpanded(prev => !prev)}
-          aria-expanded={expanded}
+        <Heading
+          {...(trackVisits ? { type: 'button' as const, onClick: () => setExpanded(prev => !prev), 'aria-expanded': expanded } : {})}
           className="flex items-start gap-3.5 text-left min-w-0 flex-1 group"
         >
           <span className={`w-10 h-10 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${page.tone}`}>
@@ -263,7 +265,9 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
             </div>
             <p className="text-xs text-gray-500 mt-0.5">{page.audience}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 mt-2 tabular-nums">
-              {loading ? (
+              {!trackVisits ? (
+                <span>Acesso direto · estatísticas indisponíveis</span>
+              ) : loading ? (
                 <span>Carregando visitas...</span>
               ) : people.length === 0 ? (
                 <span>Nenhum acesso registrado ainda</span>
@@ -280,11 +284,11 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
               )}
             </div>
           </div>
-        </button>
+        </Heading>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0 pl-14 lg:pl-0">
           <a
-            href={`${page.path}?preview`}
+            href={trackVisits ? `${page.path}?preview` : page.path}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors whitespace-nowrap shrink-0"
@@ -300,7 +304,7 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
           >
             {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Link copiado' : 'Copiar link'}
           </button>
-          <button
+          {trackVisits && <button
             type="button"
             onClick={() => setExpanded(prev => !prev)}
             aria-expanded={expanded}
@@ -313,11 +317,11 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
             <Users size={14} />
             <span className="tabular-nums">{people.length}</span>
             <ChevronDown size={14} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
-          </button>
+          </button>}
         </div>
       </div>
 
-      {expanded && (
+      {trackVisits && expanded && (
         <div className="border-t border-gray-100 bg-gray-50/50">
           <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100">
             <div className="flex items-center gap-2 text-xs text-gray-600">
