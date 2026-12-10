@@ -34,6 +34,16 @@ export const PAGES: Record<string, PageMeta> = {
     code: 'BM',
     tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
   },
+  'cintia-januario': {
+    agency: 1,
+    path: '/apresentacao/cintia-januario',
+    label: 'Cíntia Januário',
+    niche: 'InterFaCi · Harmonização facial',
+    audience: 'Apresentação personalizada · Guarulhos',
+    group: 'personalizadas',
+    code: 'CJ',
+    tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
+  },
   advocacia: {
     agency: 1,
     path: '/advocacia',

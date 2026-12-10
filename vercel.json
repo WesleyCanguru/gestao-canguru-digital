@@ -37,6 +37,10 @@
       "destination": "/paginas/marcenaria-bm.html"
     },
     {
+      "source": "/apresentacao/cintia-januario",
+      "destination": "/paginas/cintia-januario.html"
+    },
+    {
       "source": "/g/:slug",
       "destination": "/api/share?path=g/:slug"
     },

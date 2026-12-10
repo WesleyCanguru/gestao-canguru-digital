@@ -16,6 +16,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 
 // Páginas aceitas: slug -> nome que aparece no aviso.
 const PAGES: Record<string, { agency: number; label: string }> = {
+  "cintia-januario": { agency: 1, label: "Apresentação personalizada (Cíntia Januário)" },
   "marcenaria-bm": { agency: 1, label: "Apresentação personalizada (Marcenaria BM)" },
   advocacia: { agency: 1, label: "Como trabalhamos (advocacia)" },
   portugal: { agency: 1, label: "Campanha no ar dia 12 (Portugal)" },
