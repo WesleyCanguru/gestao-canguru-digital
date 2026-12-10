@@ -129,8 +129,8 @@ const CanguruComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       supabase.from('comercial_fila').select('item').eq('agency_id', agencyId).order('ordem'),
       supabase.from('comercial_kv').select('collection,doc_id,data').eq('agency_id', agencyId).limit(5000),
       supabase.from('agency_leads').select('id,crm_id,name,stage,stage_entered_at,updated_at,created_at,form_data').in('crm_id', CRMS).limit(5000),
-      supabase.from('agency_crms').select('id,name,kanban_stages').in('id', CRMS),
-      supabase.from('agency_lead_followups').select('lead_id,stage,step,outcome,created_at').in('crm_id', CRMS).limit(10000),
+      supabase.from('agency_crms').select('id,name,kanban_stages').in('id', CRMS).order('position', { ascending: true }).order('created_at', { ascending: true }),
+      supabase.from('agency_lead_followups').select('crm_id,lead_id,stage,step,outcome,created_at').in('crm_id', CRMS).limit(10000),
     ]);
     const e = f.error || k.error || l.error || c.error || h.error;
     if (e) { setErro('Não consegui carregar o Comando agora. Tente de novo em instantes.'); setCarregando(false); return; }
@@ -419,7 +419,7 @@ const CanguruComandoTab: React.FC<{ onOpenCRM?: () => void }> = ({ onOpenCRM }) 
       {aba === 'painel' && <Painel n={n} fila={fila} enviados={enviados} kv={kv} hoje={hoje} meta={meta} leads={leads}
         marcar={marcar} aviso={aviso} kvSet={kvSet} abrirFila={abrirFila} abrirFollowUps={() => setAba('followups')} onOpenCRM={onOpenCRM} />}
       {aba === 'fila' && <Fila fila={fila} enviados={enviados} marcar={marcar} aviso={aviso} n={n} modo={modoFila} setModo={setModoFila} />}
-      {aba === 'followups' && <FollowUpsTab leads={leads} crms={crms} hist={hist} onRecord={registrarFollowUp} onOpenCRM={onOpenCRM} />}
+      {aba === 'followups' && <FollowUpsTab leads={leads} crms={crms} hist={hist} hoje={hoje} onRecord={registrarFollowUp} onOpenCRM={onOpenCRM} />}
       {aba === 'roteiros' && <Roteiros kv={kv} />}
       {aba === 'placar' && <Placar kv={kv} kvSet={kvSet} hoje={hoje} meta={meta} n={n} enviados={enviados} hist={hist} />}
     </div>
@@ -871,47 +871,94 @@ const Fila: React.FC<any> = ({ fila, enviados, marcar, aviso, n, modo, setModo }
 };
 
 // ================= Follow-ups =================
+const frenteFallbackByCrm: Record<string, Mercado> = {
+  [CRM_ADV]: 'br',
+  [CRM_CD]: 'cd',
+  [CRM_EU]: 'eu',
+  [CRM_UK_BR]: 'uk_br',
+  [CRM_UK]: 'uk',
+  [CRM_IE_BR]: 'ie_br',
+  [CRM_IE]: 'ie',
+};
+
+const frenteOfLead = (lead: any): Mercado => {
+  const crmId = String(lead?.crm_id || '');
+  const fd = lead?.form_data || {};
+  const sentChannel = String(fd.prospeccao_canal_enviado || '').toLowerCase();
+  const canal = String(fd.canal || '').trim();
+  const isEmailChannel = sentChannel
+    ? sentChannel === 'email'
+    : Boolean(fd.email_thread || fd.email_enviado_em || /^e-?mail\b/i.test(canal));
+
+  if (crmId === CRM_ADV) {
+    if (isEmailChannel) return 'br_email';
+    const hasIg = !!(cleanIg(fd.instagram || fd.instagram_url || fd.ig || fd.insta));
+    const hasWa = !!(fd.whatsapp || fd.telefone || fd.phone || fd.celular);
+    if (sentChannel === 'instagram' || /instagram/i.test(canal) || (!hasWa && hasIg)) {
+      return 'br_direct';
+    }
+    return 'br';
+  }
+  if (crmId === CRM_EU) {
+    return isEmailChannel ? 'eu_email' : 'eu';
+  }
+  return frenteFallbackByCrm[crmId] || 'br';
+};
+
 const FollowUpsTab: React.FC<{
   leads: any[];
   crms: any[];
   hist: any[];
+  hoje: string;
   onRecord: (lead: any, due: FollowUpDue, outcome: 'feito' | 'pulado') => Promise<void>;
   onOpenCRM?: () => void;
-}> = ({ leads, crms, hist, onRecord, onOpenCRM }) => {
+}> = ({ leads, crms, hist, hoje, onRecord, onOpenCRM }) => {
   const [visao, setVisao] = useState<'pendentes' | 'conversa' | 'proximos'>('pendentes');
-  const [crmFiltro, setCrmFiltro] = useState<string>('todos');
+  const [frenteFiltro, setFrenteFiltro] = useState<'todos' | Mercado>('todos');
   const [busca, setBusca] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const crmNameOf = useMemo(() => {
-    const map = new Map<string, string>();
-    crms.forEach(c => map.set(c.id, c.name));
-    Object.values(FRENTES).forEach(f => {
-      if (!map.has(f.crm)) map.set(f.crm, f.nome);
-    });
-    return (crmId: string) => map.get(crmId) || 'CRM';
-  }, [crms]);
-
-  const { pendentes, proximos, emConversa, lateCount, todayCount } = useMemo(() => {
+  const {
+    pendentes,
+    proximos,
+    emConversa,
+    lateCount,
+    todayCount,
+    countsByFrente,
+    sentTodayByFrente,
+    sentTotalByFrente,
+    sentTodayTotal,
+    sentTotalAll,
+  } = useMemo(() => {
     const today = new Date();
     const weekAhead = new Date();
     weekAhead.setDate(weekAhead.getDate() + 7);
     const crmById = new Map(crms.map(c => [c.id, c]));
+    const leadMap = new Map(leads.map(l => [l.id, l]));
 
-    const dueList: { lead: any; due: FollowUpDue }[] = [];
-    const nextList: { lead: any; due: FollowUpDue }[] = [];
+    const dueList: { lead: any; due: FollowUpDue; frente: Mercado }[] = [];
+    const nextList: { lead: any; due: FollowUpDue; frente: Mercado }[] = [];
+    const perFrente = Object.fromEntries(
+      MERCADOS.map(m => [m, { late: 0, today: 0, pendentes: 0, proximos: 0, conversa: 0 }])
+    ) as Record<Mercado, { late: number; today: number; pendentes: number; proximos: number; conversa: number }>;
 
     leads.forEach(lead => {
       const crm = crmById.get(lead.crm_id);
       if (!crm) return;
       const due = computeFollowUp(lead, crm.kanban_stages || [], hist, today);
       if (!due) return;
+      const frente = frenteOfLead(lead);
+      const b = perFrente[frente];
       if (due.status === 'atrasado' || due.status === 'hoje') {
-        dueList.push({ lead, due });
+        dueList.push({ lead, due, frente });
+        b.pendentes++;
+        if (due.status === 'atrasado') b.late++;
+        else b.today++;
       } else if (due.status === 'proximo' && due.dueAt <= weekAhead) {
-        nextList.push({ lead, due });
+        nextList.push({ lead, due, frente });
+        b.proximos++;
       }
     });
 
@@ -920,11 +967,32 @@ const FollowUpsTab: React.FC<{
 
     const conversaList = leads
       .filter(l => CONVERSA.includes(l.stage))
-      .map(l => ({
-        lead: l,
-        dias: Math.floor((Date.now() - new Date(l.stage_entered_at || l.created_at).getTime()) / 864e5),
-      }))
+      .map(l => {
+        const frente = frenteOfLead(l);
+        perFrente[frente].conversa++;
+        return {
+          lead: l,
+          frente,
+          dias: Math.floor((Date.now() - new Date(l.stage_entered_at || l.created_at).getTime()) / 864e5),
+        };
+      })
       .sort((a, b) => b.dias - a.dias);
+
+    const todayByFrente = Object.fromEntries(MERCADOS.map(m => [m, 0])) as Record<Mercado, number>;
+    const totalByFrente = Object.fromEntries(MERCADOS.map(m => [m, 0])) as Record<Mercado, number>;
+    let todayAll = 0;
+    let totalAll = 0;
+    hist.forEach(h => {
+      if (h.outcome !== 'feito') return;
+      const lead = leadMap.get(h.lead_id);
+      const frente = lead ? frenteOfLead(lead) : (frenteFallbackByCrm[String(h.crm_id || '')] || 'br');
+      totalAll++;
+      totalByFrente[frente] = (totalByFrente[frente] || 0) + 1;
+      if (h.created_at && parisDay(h.created_at) === hoje) {
+        todayAll++;
+        todayByFrente[frente] = (todayByFrente[frente] || 0) + 1;
+      }
+    });
 
     return {
       pendentes: dueList,
@@ -932,16 +1000,50 @@ const FollowUpsTab: React.FC<{
       emConversa: conversaList,
       lateCount: dueList.filter(x => x.due.status === 'atrasado').length,
       todayCount: dueList.filter(x => x.due.status === 'hoje').length,
+      countsByFrente: perFrente,
+      sentTodayByFrente: todayByFrente,
+      sentTotalByFrente: totalByFrente,
+      sentTodayTotal: todayAll,
+      sentTotalAll: totalAll,
     };
-  }, [leads, crms, hist]);
+  }, [leads, crms, hist, hoje]);
 
   const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const q = norm(busca.trim());
-  const matchLead = (lead: any) => (crmFiltro === 'todos' || lead.crm_id === crmFiltro)
-    && (!q || norm(`${lead.name} ${lead.stage} ${crmNameOf(lead.crm_id)}`).includes(q));
+  const matchItem = (lead: any, frente: Mercado) =>
+    (frenteFiltro === 'todos' || frente === frenteFiltro) &&
+    (!q || norm(`${lead.name} ${lead.stage} ${FRENTES[frente].nome} ${lead.form_data?.email || ''}`).includes(q));
 
-  const visibleDue = (visao === 'pendentes' ? pendentes : proximos).filter(x => matchLead(x.lead));
-  const visibleConversa = emConversa.filter(x => matchLead(x.lead));
+  const visibleDue = (visao === 'pendentes' ? pendentes : proximos).filter(x => matchItem(x.lead, x.frente));
+  const visibleConversa = emConversa.filter(x => matchItem(x.lead, x.frente));
+
+  const badgeCountForFrente = (m: Mercado) => {
+    const c = countsByFrente[m];
+    return visao === 'pendentes' ? c.pendentes : visao === 'conversa' ? c.conversa : c.proximos;
+  };
+  const allVisaoCount = visao === 'pendentes' ? pendentes.length : visao === 'conversa' ? emConversa.length : proximos.length;
+
+  const scopedStats = frenteFiltro === 'todos'
+    ? {
+        nome: 'todas as frentes',
+        sentToday: sentTodayTotal,
+        pendingDue: lateCount + todayCount,
+        late: lateCount,
+        today: todayCount,
+        sentTotal: sentTotalAll,
+        inConversation: emConversa.length,
+        proximos: proximos.length,
+      }
+    : {
+        nome: FRENTES[frenteFiltro].nome,
+        sentToday: sentTodayByFrente[frenteFiltro] || 0,
+        pendingDue: countsByFrente[frenteFiltro].pendentes,
+        late: countsByFrente[frenteFiltro].late,
+        today: countsByFrente[frenteFiltro].today,
+        sentTotal: sentTotalByFrente[frenteFiltro] || 0,
+        inConversation: countsByFrente[frenteFiltro].conversa,
+        proximos: countsByFrente[frenteFiltro].proximos,
+      };
 
   const fmtDay = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const copy = async (key: string, text: string) => {
@@ -949,7 +1051,7 @@ const FollowUpsTab: React.FC<{
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Kpi icon={Clock} titulo="Atrasados" valor={`${lateCount}`} sub={lateCount > 0 ? 'pedem retorno imediato' : 'tudo em dia'} alerta={lateCount > 0 ? 'Prioridade máxima hoje' : undefined} />
         <Kpi icon={Send} titulo="Para hoje" valor={`${todayCount}`} sub="programados para hoje" />
@@ -957,54 +1059,126 @@ const FollowUpsTab: React.FC<{
         <Kpi icon={ListTodo} titulo="Próximos 7 dias" valor={`${proximos.length}`} sub="follow-ups na agenda" />
       </div>
 
-      <div className={`${card} p-4 flex flex-wrap items-center justify-between gap-3`}>
-        <Seg
-          valor={visao}
-          set={setVisao}
-          opcoes={[
-            ['pendentes', `Hoje e atrasados · ${pendentes.length}`],
-            ['conversa', `Em conversa · ${emConversa.length}`],
-            ['proximos', `Próximos 7 dias · ${proximos.length}`],
-          ]}
-        />
-        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[260px]">
-          <select
-            value={crmFiltro}
-            onChange={e => setCrmFiltro(e.target.value)}
-            aria-label="Filtrar por CRM"
-            className="bolsa-select sm:max-w-[240px]"
+      <div className={`${card} p-4 space-y-3`}>
+        <div className="flex flex-wrap items-center gap-1.5 bg-gray-50/80 rounded-xl p-1.5 border border-gray-100" role="group" aria-label="Frentes de follow-up">
+          <button
+            type="button"
+            onClick={() => setFrenteFiltro('todos')}
+            aria-pressed={frenteFiltro === 'todos'}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              frenteFiltro === 'todos'
+                ? 'bg-[#0f1115] text-white shadow-sm'
+                : 'text-gray-600 hover:bg-white hover:text-gray-900'
+            }`}
           >
-            <option value="todos">Todos os CRMs ({crms.length})</option>
-            {crms.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <div className="relative flex-1 min-w-[180px] max-w-xs">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              placeholder="Buscar lead ou etapa"
-              aria-label="Buscar em follow-ups"
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black/5"
-            />
+            <span>Todos</span>
+            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums leading-none ${
+              frenteFiltro === 'todos' ? 'bg-white/20 text-white' : 'bg-gray-200/70 text-gray-700'
+            }`}>
+              {allVisaoCount}
+            </span>
+          </button>
+          {MERCADOS.map(m => {
+            const ativo = frenteFiltro === m;
+            const count = badgeCountForFrente(m);
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setFrenteFiltro(m)}
+                aria-pressed={ativo}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                  ativo
+                    ? 'bg-[#0f1115] text-white shadow-sm'
+                    : 'text-gray-600 hover:bg-white hover:text-gray-900'
+                }`}
+              >
+                <span>{FRENTES[m].nome}</span>
+                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums leading-none ${
+                  ativo ? 'bg-white/20 text-white' : 'bg-gray-200/70 text-gray-700'
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Seg
+            valor={visao}
+            set={setVisao}
+            opcoes={[
+              ['pendentes', `Hoje e atrasados · ${scopedStats.pendingDue}`],
+              ['conversa', `Em conversa · ${scopedStats.inConversation}`],
+              ['proximos', `Próximos 7 dias · ${scopedStats.proximos}`],
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-3 flex-1 justify-end min-w-[220px]">
+            <div className="relative flex-1 min-w-[180px] max-w-md">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                value={busca}
+                onChange={e => setBusca(e.target.value)}
+                placeholder="Buscar lead ou etapa"
+                aria-label="Buscar em follow-ups"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black/5"
+              />
+            </div>
+            {frenteFiltro !== 'todos' && (
+              <a href={crmHref(FRENTES[frenteFiltro].crm)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 whitespace-nowrap">
+                Abrir CRM <ExternalLink size={13} />
+              </a>
+            )}
           </div>
         </div>
       </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" aria-label={`Resumo de follow-ups ${scopedStats.nome}`}>
+        <div className={`${card} px-4 py-3`}>
+          <p className={label}>Enviados hoje</p>
+          <p className="text-xl font-bold text-gray-900 mt-1 tabular-nums">{scopedStats.sentToday}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            {frenteFiltro === 'todos' ? 'somando todas as frentes' : 'follow-ups feitos hoje'}
+          </p>
+        </div>
+        <div className={`${card} px-4 py-3`}>
+          <p className={label}>Faltam nos follow-ups</p>
+          <p className="text-xl font-bold text-gray-900 mt-1 tabular-nums">{scopedStats.pendingDue}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            {scopedStats.pendingDue === 0
+              ? 'tudo em dia'
+              : `${scopedStats.late} atrasados · ${scopedStats.today} para hoje`}
+          </p>
+        </div>
+        <div className={`${card} px-4 py-3 col-span-2 lg:col-span-1`}>
+          <p className={label}>Já enviados</p>
+          <p className="text-xl font-bold text-[#20364d] mt-1 tabular-nums">{scopedStats.sentTotal}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">
+            {scopedStats.inConversation} em conversa · {scopedStats.proximos} nos próximos 7d
+          </p>
+        </div>
+      </div>
+
+      {frenteFiltro !== 'todos' && (
+        <p className="text-sm text-gray-500">{FRENTES[frenteFiltro].canal}.</p>
+      )}
 
       {visao === 'conversa' ? (
         visibleConversa.length === 0 ? (
           <div className={`${card} p-8 text-center text-sm text-gray-500`}>Nenhum lead em conversa encontrado para este filtro.</div>
         ) : (
           <div className={`${card} divide-y divide-gray-100`}>
-            {visibleConversa.map(({ lead, dias }) => {
-              const channels = followUpChannels(lead, '');
+            {visibleConversa.map(({ lead, frente, dias }) => {
+              const preferredCh = FRENTES[frente].email ? 'email' : isDirect(frente) ? 'instagram' : undefined;
+              const scopedChannels = followUpChannels(lead, '', preferredCh);
+              const channels = scopedChannels.length ? scopedChannels : followUpChannels(lead, '');
               return (
                 <div key={lead.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-gray-50/40 transition-colors">
                   <div className="min-w-0 flex-1 basis-56">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-bold text-sm text-gray-900 truncate">{lead.name}</p>
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{crmNameOf(lead.crm_id)}</span>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{FRENTES[frente].nome}</span>
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">{lead.stage}</span>
                     </div>
                     {lead.form_data?.retomar_nota && (
@@ -1041,10 +1215,13 @@ const FollowUpsTab: React.FC<{
         </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {visibleDue.map(({ lead, due }) => {
+          {visibleDue.map(({ lead, due, frente }) => {
             const key = `${lead.id}:${due.stageName}:${due.step}`;
             const text = edits[key] ?? (due.template ? renderFollowUpTemplate(due.template, lead, new Date(), due) : '');
-            const channels = followUpChannels(lead, text);
+            const preferredCh = due.channel || (FRENTES[frente].email ? 'email' : isDirect(frente) ? 'instagram' : undefined);
+            const scopedChannels = followUpChannels(lead, text, preferredCh);
+            const channels = scopedChannels.length ? scopedChannels : followUpChannels(lead, text);
+            const igHandle = cleanIg(lead.form_data?.instagram || lead.form_data?.instagram_url || lead.form_data?.ig || lead.form_data?.insta);
             return (
               <div key={key} className={`${card} p-4 flex flex-col gap-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1060,8 +1237,21 @@ const FollowUpsTab: React.FC<{
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      {crmNameOf(lead.crm_id)} · {due.stageName} · {due.isEnd ? 'Sem resposta após follow-ups' : due.isReturn ? `Retomar em ${fmtDay(due.dueAt)}` : `${due.label} (${due.step + 1}/${due.total})`}
+                      {FRENTES[frente].nome} · {due.stageName} · {due.isEnd ? 'Sem resposta após follow-ups' : due.isReturn ? `Retomar em ${fmtDay(due.dueAt)}` : `${due.label} (${due.step + 1}/${due.total})`}
                     </p>
+                    {(isDirect(frente) || due.channel === 'instagram') && igHandle && (
+                      <a
+                        href={`https://instagram.com/${encodeURIComponent(igHandle)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#20364d] hover:underline mt-1"
+                      >
+                        instagram.com/{igHandle} <ExternalLink size={11} />
+                      </a>
+                    )}
+                    {FRENTES[frente].email && lead.form_data?.email && (
+                      <p className="text-xs text-gray-500 mt-0.5">{String(lead.form_data.email)}</p>
+                    )}
                   </div>
                   <a href={crmHref(lead.crm_id)} className="text-xs font-semibold text-[#20364d] hover:underline shrink-0">Abrir CRM</a>
                 </div>
