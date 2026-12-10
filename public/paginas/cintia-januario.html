@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InterFaCi | Cíntia Januário e Canguru Digital</title>
+<meta name="description" content="Uma ideia de campanha no Google para o protocolo InterFaCi, preparada para Cíntia Januário Bio Estética.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --bg: #F5F7FB; --paper: #FFFFFF; --ink: #13284D; --muted: #56647C; --line: #DCE3EE;
+  --brand: #456DA1; --brand-soft: #E9EFF8; --gold: #9A6A22; --ok: #1F7A4D; --wa: #15803D;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0D1626; --paper: #142036; --ink: #E8EEF8; --muted: #A9B8CE; --line: #24344F; --brand: #8FB0DD; --brand-soft: #1A2B47; --gold: #E2B26C; --ok: #5CC796; --wa: #16A34A; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.brand picture, .foot-logo { display: block; line-height: 0; }
+.foot-logo { margin: 0 auto 12px; width: max-content; }
+.brand span { font-size: 13px; color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); margin-top: 10px; letter-spacing: -.01em; }
+h2 { font-size: clamp(22px, 4vw, 28px); margin-bottom: 14px; }
+h3 { font-size: 17px; font-family: var(--body); font-weight: 700; }
+.lede { font-size: 18px; color: var(--muted); margin: 14px 0 0; max-width: 620px; }
+.hello { font-size: 15px; color: var(--brand); font-weight: 600; margin: 24px 0 0; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 18px 0 0; }
+section { margin-top: 48px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+
+.cta { margin-top: 48px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 20px; text-align: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--wa); color: #fff; font-weight: 700; text-decoration: none; padding: 14px 22px; border-radius: 12px; font-size: 16px; min-height: 48px; border: 0; cursor: pointer; font-family: inherit; }
+.btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sig { margin-top: 18px; font-size: 14px; color: var(--muted); }
+.sig a { color: var(--brand); }
+footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }
+
+
+/* Portão de nome */
+.gate { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.gate[hidden] { display: none; }
+.gate-box { width: 100%; max-width: 420px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px; }
+.gate-box h2 { margin: 16px 0 6px; }
+.gate-logo { display: block; line-height: 0; }
+.gate-box p { color: var(--muted); font-size: 15px; }
+.gate-box label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+.gate-box input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.gate-box .btn { width: 100%; margin-top: 14px; background: var(--brand); }
+.gate-box .err { color: #B42318; font-size: 14px; margin-top: 8px; min-height: 1em; }
+.gate-box .fine { font-size: 13px; margin: 12px 0 0; }
+body.locked main { visibility: hidden; }
+
+
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.timeline li { position: relative; padding: 0 0 22px 30px; border-left: 2px solid var(--line); margin-left: 8px; }
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before { content: ""; position: absolute; left: -9px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--brand); border: 3px solid var(--bg); }
+.timeline li.big::before { background: var(--gold); width: 20px; height: 20px; left: -11px; }
+.timeline .when { display: block; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.timeline b { display: block; font-size: 17px; }
+.timeline span.t { color: var(--muted); font-size: 15px; }
+
+.wrap { max-width: 860px; padding-inline: clamp(16px, 4vw, 32px); }
+.wrap > header { margin-top: 24px; }
+.hero-cta { margin-top: 20px; }
+.hero-cta .btn, .gate-box .btn { background: #24477A; }
+.demo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+@media (max-width: 640px) { .demo { grid-template-columns: 1fr; } }
+.demo article { padding: clamp(16px, 4vw, 24px); border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
+.demo h3 { margin-bottom: 12px; }
+.query { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.ad-meta, .mock-brand { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+.ad-title { color: var(--brand); font-weight: 700; line-height: 1.35; margin-bottom: 6px; }
+.demo article > p:last-child { margin-bottom: 0; }
+.example { color: var(--muted); font-size: 14px; }
+.mock { padding: 18px; border-radius: 14px; background: var(--brand-soft); }
+.mock-title { font-family: var(--display); font-size: 28px; line-height: 1.15; margin-bottom: 8px; }
+.mock-action { display: inline-block; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 7px 10px; margin: 0; font-size: 14px; font-weight: 700; }
+.plan-intro { color: var(--muted); max-width: 65ch; }
+.cta { color: #fff; background: linear-gradient(145deg, #13284D, #24477A); border-color: transparent; padding: 32px 22px; }
+.cta p { max-width: 55ch; margin: 0 auto 16px; }
+.cta .btn { background: #166534; border: 1px solid #86efac; }
+.cta .condition { color: #F2DFB9; font-size: 14px; margin: 16px auto 0; }
+a { color: var(--brand); }
+</style>
+<script src="/paginas/google-em-5-dias.js" defer></script>
+</head>
+<body class="locked" data-page="cintia-januario" data-whatsapp="5511982350863" data-whatsapp-message="Vi a ideia de campanha para o InterFaCi e gostaria de receber a proposta.">
+<div class="gate" id="gate" hidden>
+  <form class="gate-box" id="gate-form" autocomplete="on">
+    <picture class="gate-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:44px;width:auto"></picture>
+    <h2>Uma ideia de campanha para o InterFaCi</h2>
+    <p>Preparei esta apresentação para a Cíntia e sua equipe.</p>
+    <label for="gate-name">Seu nome</label>
+    <input id="gate-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Ex.: Cíntia">
+    <div class="err" id="gate-err" role="alert"></div>
+    <button class="btn" type="submit">Ver a apresentação</button>
+    <p class="fine">Fica registrado o nome e o tempo de leitura nesta página.</p>
+  </form>
+</div>
+<noscript><p class="wrap">Ative o JavaScript para abrir a apresentação do InterFaCi.</p></noscript>
+<main class="wrap">
+  <div class="brand"><picture class="top-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:52px;width:auto"></picture><span>Preparado para Cíntia Januário Bio Estética</span></div>
+  <header>
+    <p class="hello" id="hello"></p>
+    <h1>Da busca por harmonização facial à primeira conversa sobre o InterFaCi.</h1>
+    <p class="lede">Encontrei seu panfleto no mural do Everyday, onde eu morava. Quando você me contou que o InterFaCi é a prioridade agora, pensei em como apresentar o protocolo a quem já pesquisa por harmonização facial em Guarulhos.</p>
+    <div class="hero-cta"><a class="btn" href="#exemplo">Ver o exemplo de campanha</a></div>
+  </header>
+
+  <section aria-labelledby="exemplo">
+    <h2 id="exemplo">Como a paciente encontraria o InterFaCi</h2>
+    <p class="plan-intro">O anúncio aparece em uma busca pelo serviço. Quem clica chega a uma página dedicada ao protocolo, com um caminho direto para falar com a equipe.</p>
+    <div class="demo">
+      <article>
+        <h3>Na busca do Google</h3>
+        <p class="query">harmonização facial em Guarulhos</p>
+        <p class="ad-meta">Exemplo de anúncio · Cíntia Januário Bio Estética</p>
+        <p class="ad-title">Harmonização Facial | InterFaCi em Guarulhos</p>
+        <p class="example">Conheça o InterFaCi, protocolo de harmonização facial da Cíntia Januário.<br>Converse com a equipe e saiba como funciona a avaliação em Guarulhos.</p>
+      </article>
+      <article>
+        <h3>Na página do protocolo</h3>
+        <div class="mock">
+          <p class="mock-brand">Cíntia Januário Bio Estética · Guarulhos</p>
+          <p class="mock-title">Conheça o InterFaCi</p>
+          <p class="example">Saiba como funciona a avaliação facial e converse com nossa equipe sobre o protocolo.</p>
+          <p class="mock-action">Quero saber sobre a avaliação</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="atendimento">
+    <h2 id="atendimento">A equipe já recebe a conversa com contexto</h2>
+    <p class="plan-intro">O botão da página pode abrir o WhatsApp da clínica com uma mensagem pronta. Assim, a equipe já sabe qual protocolo despertou o interesse e pode orientar sobre a avaliação.</p>
+    <blockquote class="query" style="border-radius:14px;margin:0">“Olá! Conheci o InterFaCi pelo Google e gostaria de saber como funciona a avaliação.”</blockquote>
+  </section>
+
+  <section aria-labelledby="gestao">
+    <h2 id="gestao">O que a Canguru faria</h2>
+    <ol class="timeline">
+      <li><b>Montar a campanha de busca</b><span class="t">Começar pelas buscas locais de harmonização facial e revisar os termos que acionam os anúncios para reduzir cliques de quem procura cursos ou outros serviços.</span></li>
+      <li><b>Criar a página do InterFaCi</b><span class="t">Usar o material de vocês para explicar o protocolo e a avaliação. A equipe aprova o texto antes de a campanha ir ao ar.</span></li>
+      <li><b>Acompanhar os agendamentos pela Bolsa</b><span class="t">Medir os cliques no WhatsApp e acompanhar no CRM quais viraram conversas e avaliações marcadas. Esses dados orientam os ajustes na campanha.</span></li>
+    </ol>
+  </section>
+
+  <section class="cta" aria-labelledby="proposta">
+    <h2 id="proposta">Quer receber uma proposta para o InterFaCi?</h2>
+    <p>Me avise pelo WhatsApp. Eu preparo uma proposta com o que a Canguru entrega para colocar essa campanha no ar.</p>
+    <a class="btn js-wa" href="https://wa.me/5511982350863?text=Vi%20a%20ideia%20de%20campanha%20para%20o%20InterFaCi%20e%20gostaria%20de%20receber%20a%20proposta." target="_blank" rel="noopener noreferrer">Pedir proposta ao Wesley</a>
+    <p class="condition">Como já moramos no Everyday, a Canguru tem uma condição comercial especial para moradores do condomínio.</p>
+  </section>
+  <footer><picture class="foot-logo"><source srcset="/paginas/img/canguru-claro.png" media="(prefers-color-scheme: dark)"><img src="/paginas/img/canguru-azul.png" alt="Canguru Digital" width="480" height="221" style="height:40px;width:auto"></picture><a id="site-link" href="https://cangurudigital.com.br/" target="_blank" rel="noopener noreferrer">Wesley Camelo · Canguru Digital</a></footer>
+</main>
+</body>
+</html>
