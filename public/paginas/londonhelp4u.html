@@ -121,9 +121,9 @@ em.hl { font-style: italic; color: var(--navy2); }
 /* Metodologia */
 .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: clamp(24px, 4vh, 40px); counter-reset: s; }
 .step { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px; position: relative; }
-.step::before { counter-increment: s; content: "0" counter(s); font-family: var(--display); font-size: 30px; color: var(--navy); display: block; margin-bottom: 12px; }
-.step h3 { font-size: 16px; font-weight: 700; }
-.step p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+.step::before { counter-increment: s; content: "0" counter(s); font-family: var(--display); font-size: 44px; color: var(--navy); display: block; margin-bottom: 12px; }
+.step h3 { font-size: clamp(17px,1.5vw,21px); font-weight: 700; }
+.step p { font-size: clamp(14.5px,1.2vw,17px); color: var(--muted); line-height: 1.5; margin-top: 8px; }
 .step .when { display: inline-block; margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--navy2); background: #E7EEF8; border-radius: 999px; padding: 4px 10px; }
 
 /* Bolsa mock */
@@ -268,18 +268,18 @@ body.show-notes .notes { display: block; }
 </section>
 
 <!-- 2 Pauta -->
-<section class="slide light" data-title="O que vocês pediram">
+<section class="slide light" data-title="Pauta">
   <div class="inner">
     <div class="kicker"><span class="n">01</span>Hoje</div>
-    <h2>Vocês pediram para conhecer a Canguru <em class="hl">pensando em longo prazo.</em> É assim que organizamos a conversa.</h2>
+    <h2>Quem somos, o que já entregamos e <em class="hl">como faríamos a LondonHelp4U crescer.</em></h2>
     <div class="grid g4">
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div><h3>Quem somos</h3><p>Uma agência desde 2018, no Brasil, na Europa e nos Estados Unidos.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div><h3>Quem somos</h3><p>Uma agência de growth desde 2018, no Brasil, na Europa e nos Estados Unidos.</p></div>
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg></div><h3>Resultados</h3><p>Casos reais, com o número e a fonte de cada um.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><h3>Como trabalhamos</h3><p>Método, equipe e a Bolsa, o sistema onde vocês acompanham tudo ao vivo.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>Como seria com vocês</h3><p>Uma hipótese para os primeiros 90 dias, começando pelo Visto de Família.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div><h3>Como trabalhamos</h3><p>Método, equipe e a Bolsa, o sistema onde vocês acompanham tudo ao vivo.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>A parceria</h3><p>O que entregamos todo mês, os primeiros 90 dias e o investimento.</p></div>
     </div>
   </div>
-  <aside>Este slide é a pauta. Antes de seguir, faça o diagnóstico (perguntas da folha de estudo): quantos contatos por mês, quantos viram consulta, quem responde, onde ficam os contatos, se já anunciam e qual serviço querem encher primeiro.</aside>
+  <aside>Pauta. Antes de seguir, faça o diagnóstico: contatos por mês, quantos viram consulta, quem responde, onde ficam os contatos, se já anunciam, quais vistos querem encher primeiro e quanto vale um caso.</aside>
 </section>
 
 <!-- 3 O que vimos -->
@@ -293,7 +293,7 @@ body.show-notes .notes { display: block; }
       <div class="card"><div class="big">Português</div><p class="stat-label">Artigos e vídeos assinados pela Francine respondem às dúvidas de quem pesquisa visto no próprio idioma.</p></div>
       <div class="card"><div class="big">2 caminhos</div><p class="stat-label">Quem chega pode explicar o caso e receber uma orientação inicial por e-mail ou marcar uma consulta paga por vídeo.</p></div>
     </div>
-    <p class="lede" style="margin-top:26px"><b style="color:var(--ink)">Onde vemos espaço:</b> levar quem pesquisa um visto específico, como o de família, direto para a página certa, e medir quantas dessas pessoas chegam até a consulta.</p>
+    <p class="lede" style="margin-top:26px"><b style="color:var(--ink)">Onde vemos espaço:</b> levar cada pessoa que pesquisa um visto (família, trabalho, estudante, cidadania) para uma página que fala exatamente daquele visto, e acompanhar cada uma até a consulta. O Instagram de vocês já tem muito conteúdo e engajamento, e isso também vira anúncio.</p>
   </div>
   <aside>Valide com elas: qual serviço é prioridade, qual tem maior valor por caso e se a agenda comporta mais consultas. Pergunte o valor médio de um caso de Visto de Família: é a âncora do preço mais adiante.</aside>
 </section>
@@ -303,34 +303,31 @@ body.show-notes .notes { display: block; }
   <div class="inner">
     <div class="kicker"><span class="n">03</span>Quem é a Canguru Digital</div>
     <h2>Colhendo o que plantamos <em class="hl">desde 2018.</em></h2>
-    <p class="lede">Começamos no Brasil, cuidando do marketing de empresas de serviço. Hoje atendemos de três lugares, com a mesma metodologia e o mesmo sistema.</p>
     <div class="timeline">
-      <div class="tl"><div class="pin">BR</div><div class="yr">2018</div><h3>Brasil</h3><p>A Canguru nasce como agência de marketing para empresas de serviço: anúncios, sites, conteúdo e CRM.</p></div>
-      <div class="tl"><div class="pin">EU</div><div class="yr">2026</div><h3>Europa</h3><p>Operação no Reino Unido, na Irlanda e em Portugal, com foco em empresas que atendem a comunidade brasileira.</p></div>
-      <div class="tl"><div class="pin">US</div><div class="yr">2026</div><h3>Estados Unidos</h3><p>Nasce a Joey Growth, empresa própria nos EUA, em sociedade com dois sócios que vivem lá.</p></div>
+      <div class="tl"><div class="pin">BR</div><div class="yr">2018</div><h3>Brasil</h3><p>A Canguru nasce como agência de tráfego e growth para empresas de serviço: anúncios, páginas, conteúdo e CRM.</p></div>
+      <div class="tl"><div class="pin">US</div><div class="yr">Jul 2026</div><h3>Estados Unidos</h3><p>Nasce a Joey Growth, nossa empresa nos EUA, em sociedade com dois sócios que vivem lá.</p></div>
+      <div class="tl"><div class="pin">EU</div><div class="yr">Out 2026</div><h3>Europa</h3><p>Operação no Reino Unido, na Irlanda, em Portugal e na Espanha.</p></div>
     </div>
   </div>
-  <aside>Conte em 1 minuto: começamos em 2018, crescemos com empresas de serviço no Brasil, viemos para a Europa e este ano abrimos uma empresa nos Estados Unidos com sócios de lá. O recado é seriedade: não é um freelancer, é uma empresa em crescimento.</aside>
+  <aside>Conte em 1 minuto. Recado: seriedade, uma empresa em crescimento em três mercados.</aside>
 </section>
 
 <!-- 5 Joey -->
-<section class="slide navy" data-title="Joey Growth, EUA">
+<section class="slide navy" data-title="Canguru em números">
   <div class="inner">
-    <div class="kicker"><span class="n">04</span>Estados Unidos</div>
-    <h2>A Joey Growth: o braço americano da Canguru, <em class="hl">com sócios de lá.</em></h2>
-    <p class="lede">Joey é o nome do filhote de canguru em inglês. A Joey Growth tem empresa própria nos Estados Unidos e usa a mesma metodologia e a mesma tecnologia da Canguru.</p>
-    <div class="people">
-      <div class="person"><div class="avatar">WC</div><div><b>Wesley Camelo</b><span>Fundador da Canguru e sócio operacional da Joey. Estratégia, tráfego e tecnologia.</span></div></div>
-      <div class="person"><div class="avatar">S</div><div><b>Sérgio</b><span>Sócio nos Estados Unidos. Abriu e representa a empresa americana.</span></div></div>
-      <div class="person"><div class="avatar">M</div><div><b>Marcelo</b><span>Sócio nos Estados Unidos. Mais de 20 anos de marketing, com passagem pela Volvo.</span></div></div>
+    <div class="kicker"><span class="n">04</span>A Canguru</div>
+    <h2>Um time especialista em <em class="hl">tráfego e growth.</em></h2>
+    <div class="grid g3">
+      <div class="card"><div class="big">2018</div><p class="stat-label" style="color:#B9C8DC">Oito anos cuidando do crescimento de empresas de serviço.</p></div>
+      <div class="card"><div class="big">+500</div><p class="stat-label" style="color:#B9C8DC">clientes atendidos no Brasil, na Europa e nos Estados Unidos.</p></div>
+      <div class="card"><div class="big">3 mercados</div><p class="stat-label" style="color:#B9C8DC">Brasil, Europa e Estados Unidos, com a mesma metodologia e o mesmo sistema.</p></div>
     </div>
-    <div class="grid g3" style="margin-top:28px">
-      <div class="card"><h3>O que isso significa para vocês</h3><p>Uma empresa com estrutura, sócios e processos, pronta para uma parceria de longo prazo.</p></div>
-      <div class="card"><h3>A mesma tecnologia</h3><p>O painel da Joey foi construído a partir da Bolsa, o sistema que vocês vão usar com a Canguru.</p></div>
-      <div class="card"><h3>Experiência com comunidades</h3><p>Nos EUA, o foco está em empresas que atendem brasileiros e hispânicos, o mesmo público que vocês conhecem bem.</p></div>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card"><h3>Wesley Camelo, fundador e head de tráfego</h3><p>Lidera a estratégia e a operação de tráfego e growth. Participa ativamente das maiores mentorias de tráfego e growth do Brasil e do mundo.</p></div>
+      <div class="card"><h3>Joey Growth, nos Estados Unidos</h3><p>Nossa empresa americana, em sociedade com Sérgio e Marcelo, que vivem lá. Usa a mesma metodologia e a mesma tecnologia da Canguru.</p></div>
     </div>
   </div>
-  <aside>Fale com naturalidade e orgulho, sem exagero: fizemos uma sociedade nos Estados Unidos, com dois sócios de lá, e estamos estruturando a Joey Growth. Conte a origem do nome (filhote de canguru). Não cite valores da sociedade.</aside>
+  <aside>Fale da Joey em uma frase. O foco aqui é a Canguru e o time. Não cite valores da sociedade.</aside>
 </section>
 
 <!-- 6 Equipe -->
@@ -373,26 +370,37 @@ body.show-notes .notes { display: block; }
 </section>
 
 <!-- 8 Mais resultados -->
-<section class="slide light" data-title="Mais resultados">
+<section class="slide light" data-title="Resultados: varejo">
   <div class="inner">
     <div class="kicker"><span class="n">07</span>Resultados</div>
-    <h2>Em outros mercados, <em class="hl">o mesmo método.</em></h2>
-    <div class="grid g5">
-      <div class="card"><div class="seg">Loja de móveis</div><div class="big">1.572</div><p class="stat-label">conversas no WhatsApp em 29 dias</p></div>
-      <div class="card"><div class="seg">Loja online</div><div class="big">3 → 106</div><p class="stat-label">vendas online por mês, de julho a setembro</p></div>
-      <div class="card"><div class="seg">Artigos esportivos</div><div class="big">239</div><p class="stat-label">vendas online em 2 meses, com uma única campanha</p></div>
-      <div class="card"><div class="seg">Construtora</div><div class="big">23</div><p class="stat-label">cadastros de pessoas que planejam construir na região</p></div>
-      <div class="card"><div class="seg">Varejo</div><div class="big">225</div><p class="stat-label">cadastros pelo formulário do próprio anúncio em um mês</p></div>
+    <h2>Quando o anúncio certo encontra a pessoa certa, <em class="hl">o volume aparece.</em></h2>
+    <div class="grid g3">
+      <div class="card"><div class="seg">Loja de móveis</div><div class="big" style="font-size:clamp(48px,6vw,84px)">1.572</div><p class="stat-label">conversas no WhatsApp em 29 dias. Cada conversa chegou com o produto que a pessoa queria ver.</p></div>
+      <div class="card"><div class="seg">Loja online</div><div class="big" style="font-size:clamp(48px,6vw,84px)">3 → 106</div><p class="stat-label">vendas online por mês, de julho a setembro, depois que reorganizamos as campanhas.</p></div>
+      <div class="card"><div class="seg">Artigos esportivos</div><div class="big" style="font-size:clamp(48px,6vw,84px)">239</div><p class="stat-label">vendas online em 2 meses, com uma única campanha bem montada.</p></div>
     </div>
     <p class="source">Números do Gerenciador de Anúncios da Meta, conferidos em 29/11/2026. Clientes no Brasil, anonimizados. Os resultados dependem do negócio, da cidade e do investimento.</p>
   </div>
-  <aside>Passe rápido: é variedade de mercado. Se perguntarem algum, conte a história em uma frase. O que importa é que todo número tem fonte e período.</aside>
+  <aside>Variedade de mercado. Conte uma história em uma frase se perguntarem.</aside>
+</section>
+
+<section class="slide light" data-title="Resultados: cadastros">
+  <div class="inner">
+    <div class="kicker"><span class="n">08</span>Resultados</div>
+    <h2>Cadastros de quem já tem <em class="hl">um plano concreto.</em></h2>
+    <div class="grid g2">
+      <div class="card"><div class="seg">Construtora</div><div class="big" style="font-size:clamp(56px,7vw,100px)">23</div><p class="stat-label">cadastros de pessoas que planejam construir na região. Público pequeno e qualificado, parecido com quem planeja mudar de país.</p></div>
+      <div class="card"><div class="seg">Varejo</div><div class="big" style="font-size:clamp(56px,7vw,100px)">225</div><p class="stat-label">cadastros pelo formulário do próprio anúncio em um mês, prontos para o time comercial chamar.</p></div>
+    </div>
+    <p class="source">Números do Gerenciador de Anúncios da Meta, conferidos em 29/11/2026. Clientes no Brasil, anonimizados.</p>
+  </div>
+  <aside>Ponte com elas: decisão grande, público que pesquisa antes. Cadastro qualificado vale mais que volume.</aside>
 </section>
 
 <!-- 9 Metodologia -->
 <section class="slide light" data-title="Metodologia">
   <div class="inner">
-    <div class="kicker"><span class="n">08</span>Como trabalhamos</div>
+    <div class="kicker"><span class="n">09</span>Como trabalhamos</div>
     <h2>Cinco etapas, <em class="hl">sempre na mesma ordem.</em></h2>
     <div class="steps">
       <div class="step"><h3>Diagnóstico</h3><p>Entendemos o serviço, o público, o valor de cada caso e como os contatos são atendidos hoje.</p><span class="when">Semana 1</span></div>
@@ -408,13 +416,13 @@ body.show-notes .notes { display: block; }
 <!-- 10 Bolsa -->
 <section class="slide dark" data-title="A Bolsa">
   <div class="inner">
-    <div class="kicker"><span class="n">09</span>A Bolsa</div>
+    <div class="kicker"><span class="n">10</span>A Bolsa</div>
     <h2>Vocês abrem a Bolsa e <em class="hl">veem tudo na hora.</em></h2>
     <div class="bolsa">
       <div class="ticks">
         <p class="lede" style="margin:0 0 8px">A Bolsa é o sistema da Canguru. Está incluída na mensalidade, sem custo extra.</p>
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">Painel ao vivo</b><span style="color:#B9C8DC">Investimento, contatos, agendamentos e comparecimentos, atualizados.</span></div></div>
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">CRM incluso</b><span style="color:#B9C8DC">Cada contato com a origem, a etapa e o próximo passo. Ninguém fica sem resposta.</span></div></div>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">O dashboard de growth da empresa</b><span style="color:#B9C8DC">Todo dia vocês veem para onde vai cada libra, onde houve mais cliques e contatos e o que está funcionando. Tudo sob controle, nas mãos de vocês.</span></div></div>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">CRM incluso</b><span style="color:#B9C8DC">Cada contato chega com a origem. A equipe de vocês marca agendamento e comparecimento, e nós cruzamos isso com os anúncios.</span></div></div>
         <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">Aprovação antes de ir ao ar</b><span style="color:#B9C8DC">Anúncios e páginas passam por vocês. Tudo fica registrado.</span></div></div>
       </div>
       <div class="app" aria-label="Exemplo ilustrativo do painel da Bolsa">
@@ -439,45 +447,45 @@ body.show-notes .notes { display: block; }
 </section>
 
 <!-- 11 Hipótese -->
-<section class="slide light" data-title="Hipótese: Visto de Família">
+<section class="slide light" data-title="Um caminho por visto">
   <div class="inner">
-    <div class="kicker"><span class="n">10</span>Como seria com vocês</div>
-    <h2>Começar por um serviço: <em class="hl">Visto de Família no Google.</em></h2>
-    <p class="lede">Medimos cada etapa separadamente. Assim sabemos se o problema está no anúncio, na página, no atendimento ou na agenda.</p>
+    <div class="kicker"><span class="n">11</span>Como seria com vocês</div>
+    <h2>Cada visto com <em class="hl">o seu próprio caminho.</em></h2>
+    <p class="lede">Quem pesquisa Visto de Família vê um anúncio de Visto de Família, cai numa página de Visto de Família e preenche um formulário sobre o caso de família. Fazemos o mesmo para cada visto que vocês quiserem priorizar.</p>
     <div class="funnel">
-      <div class="fstep"><small>1</small><h3>Pesquisa</h3><p>Alguém procura "visto para cônjuge no Reino Unido" em português ou inglês.</p><span class="m">anúncio certo</span></div>
-      <div class="fstep"><small>2</small><h3>Página</h3><p>Cai na página do Visto de Família, com o conteúdo da Francine.</p><span class="m">página certa</span></div>
-      <div class="fstep"><small>3</small><h3>Primeiro contato</h3><p>Explica o caso ou chama no WhatsApp.</p><span class="m">medido</span></div>
-      <div class="fstep"><small>4</small><h3>Agendamento</h3><p>Marca a consulta paga por vídeo.</p><span class="m">medido</span></div>
-      <div class="fstep"><small>5</small><h3>Comparecimento</h3><p>A consulta acontece.</p><span class="m">medido</span></div>
+      <div class="fstep"><small>1</small><h3>Pesquisa ou rede social</h3><p>Google para quem procura. Meta para quem já interagiu com o Instagram de vocês.</p><span class="m">um anúncio por visto</span></div>
+      <div class="fstep"><small>2</small><h3>Anúncio</h3><p>Título e descrição falam daquele visto.</p><span class="m">mensagem certa</span></div>
+      <div class="fstep"><small>3</small><h3>Página do visto</h3><p>Conteúdo da Francine sobre aquele visto, sem cair numa página genérica.</p><span class="m">página certa</span></div>
+      <div class="fstep"><small>4</small><h3>Formulário</h3><p>Perguntas sobre aquele caso. O contato chega qualificado.</p><span class="m">no CRM</span></div>
+      <div class="fstep"><small>5</small><h3>Consulta</h3><p>Agendamento e comparecimento registrados na Bolsa.</p><span class="m">medido</span></div>
     </div>
     <div class="why">
-      <div><b>Intenção alta</b>Quem pesquisa esse visto já tem um motivo concreto e um prazo.</div>
-      <div><b>Valor por caso</b>Um único caso fechado pode pagar o mês inteiro de trabalho.</div>
-      <div><b>Conteúdo pronto</b>Os artigos da Francine já respondem às dúvidas de quem pesquisa.</div>
+      <div><b>Testes mais limpos</b>Sabemos qual visto, qual anúncio e qual página trazem consulta.</div>
+      <div><b>Verba onde rende</b>O investimento vai para os vistos com mais retorno.</div>
+      <div><b>Escala com segurança</b>Começamos pelos prioritários e abrimos novos quando os números mostrarem.</div>
     </div>
   </div>
-  <aside>É uma hipótese: confirme se o Visto de Família é mesmo a prioridade e qual o valor médio de um caso. Se elas apontarem outro serviço, troque a hipótese na hora. O método é o mesmo.</aside>
+  <aside>Pergunte quais vistos querem priorizar e a verba que imaginam. Com verba, dá para começar com vários vistos ao mesmo tempo.</aside>
 </section>
 
 <!-- 12 90 dias -->
 <section class="slide navy light-tl" data-title="Os primeiros 90 dias">
   <div class="inner">
-    <div class="kicker"><span class="n">11</span>Os primeiros 90 dias</div>
-    <h2>Em 90 dias, <em class="hl">dados para decidir</em> com segurança.</h2>
+    <div class="kicker"><span class="n">12</span>Os primeiros 90 dias</div>
+    <h2>Em 90 dias, vocês sabem <em class="hl">quanto custa cada consulta</em> e onde investir mais.</h2>
     <div class="timeline">
-      <div class="tl"><div class="pin">1</div><div class="yr">Dias 1 a 30</div><h3>Estrutura e campanha no ar</h3><p>Acessos, medição, página do Visto de Família revisada, CRM na Bolsa e campanha publicada depois da aprovação de vocês.</p></div>
-      <div class="tl"><div class="pin">2</div><div class="yr">Dias 31 a 60</div><h3>Ajustes com a recepção</h3><p>Toda semana revisamos a qualidade dos contatos com quem atende e cortamos as pesquisas que só trazem curiosos.</p></div>
-      <div class="tl"><div class="pin">3</div><div class="yr">Dias 61 a 90</div><h3>Decisão</h3><p>Com contatos, agendamentos e comparecimentos medidos, decidimos juntos: aumentar, ajustar ou abrir um segundo serviço.</p></div>
+      <div class="tl"><div class="pin">1</div><div class="yr">Mês 1</div><h3>Tudo no ar</h3><p>Contas, medição, páginas por visto, CRM na Bolsa e as primeiras campanhas no Google e na Meta, aprovadas por vocês.</p></div>
+      <div class="tl"><div class="pin">2</div><div class="yr">Mês 2</div><h3>Testar e cortar</h3><p>Novos criativos toda semana. O que traz curiosos sai, o que traz consulta ganha verba.</p></div>
+      <div class="tl"><div class="pin">3</div><div class="yr">Mês 3</div><h3>Escalar</h3><p>Com custo por consulta em mãos, decidimos juntos onde colocar mais verba e quais vistos abrir.</p></div>
     </div>
   </div>
-  <aside>Ritmo: ajustes toda semana, conversa de decisão todo mês. Se perguntarem prazo para entrar no ar: depende dos acessos e da aprovação do Google para o segmento. Não prometa data antes de ver a conta.</aside>
+  <aside>Ritmo: ajustes toda semana e reunião sempre que precisar. Prazo de entrada no ar depende dos acessos e da aprovação do Google para o segmento.</aside>
 </section>
 
 <!-- 13 Cuidados -->
 <section class="slide light" data-title="Cuidados com o segmento">
   <div class="inner">
-    <div class="kicker"><span class="n">12</span>Cuidados</div>
+    <div class="kicker"><span class="n">13</span>Cuidados</div>
     <h2>Imigração pede cuidado. <em class="hl">Trabalhamos assim.</em></h2>
     <div class="grid g2">
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Nenhuma promessa de aprovação</h3><p>Os anúncios falam de orientação e de consulta. Visto garantido nunca aparece. Seguimos as regras do Google e as do órgão que regula a assessoria de imigração no Reino Unido.</p></div>
@@ -490,42 +498,57 @@ body.show-notes .notes { display: block; }
 </section>
 
 <!-- 14 Investimento -->
+<section class="slide light" data-title="O que entregamos">
+  <div class="inner">
+    <div class="kicker"><span class="n">14</span>O que entregamos todo mês</div>
+    <h2>Toda a operação de <em class="hl">tráfego e growth</em> da LondonHelp4U.</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Google e Meta</h3><p>Estratégia, criação e gestão das campanhas. Na Meta, remarketing para quem já engaja com o Instagram de vocês.</p></div>
+      <div class="card"><h3>Criativos sem limite</h3><p>Imagens e textos dos anúncios. Anúncio é teste: às vezes o 3º criativo vence, às vezes são 30. Fazemos quantos forem precisos.</p></div>
+      <div class="card"><h3>Vídeos para anúncios</h3><p>Em média 4 vídeos editados por mês, feitos para tráfego pago.</p></div>
+      <div class="card"><h3>Orgânico a favor do pago</h3><p>Acompanhamos o engajamento do Instagram. Se um vídeo de vocês engajou bem, ele vira anúncio.</p></div>
+      <div class="card"><h3>Páginas por visto</h3><p>Páginas e formulários específicos para cada visto que estiver em campanha.</p></div>
+      <div class="card"><h3>Bolsa e acompanhamento</h3><p>Dashboard e CRM inclusos, ajustes toda semana e reuniões sempre que forem necessárias.</p></div>
+    </div>
+  </div>
+  <aside>Este é o slide do valor. Passe devagar. Só depois vá para o investimento.</aside>
+</section>
+
 <section class="slide dark" data-title="Investimento">
   <div class="inner">
-    <div class="kicker"><span class="n">13</span>Investimento</div>
+    <div class="kicker"><span class="n">15</span>Investimento</div>
     <h2>Uma parceria mensal, <em class="hl">sem amarras longas.</em></h2>
     <div class="price-wrap">
       <div class="price-card">
-        <div class="plan">Plano Growth · Visto de Família no Google</div>
+        <div class="plan">Plano Growth · Google e Meta</div>
         <div class="amount">£1.000<small>por mês</small></div>
         <ul class="incl">
-          <li>Estratégia, criação e gestão das campanhas no Google</li>
-          <li>Medição de primeiro contato, agendamento e comparecimento</li>
-          <li>Bolsa com painel ao vivo e CRM inclusos</li>
-          <li>Ajustes toda semana e uma conversa de decisão por mês</li>
-          <li>Até £2.500 por mês de verba em anúncios sem custo adicional</li>
+          <li>Tudo o que está na página anterior</li>
+          <li>Gestão de até £5.000 por mês de verba em anúncios sem custo adicional</li>
+          <li>Bolsa com dashboard ao vivo e CRM inclusos</li>
+          <li>Reuniões sempre que forem necessárias</li>
         </ul>
       </div>
       <div class="side">
         <div class="bonus">
           <small>Condição de primeiro parceiro na Europa</small>
           <h3>A configuração inicial vai inclusa, e o preço fica travado por 12 meses.</h3>
-          <p>A estrutura do começo (contas, medição, página e primeira campanha) custa £490 e não é cobrada de vocês.</p>
+          <p>A estrutura do começo (contas, medição, páginas e primeiras campanhas) custa £490 e não é cobrada de vocês.</p>
         </div>
-        <p class="terms"><b>3 meses</b> para medir com dados de verdade. Depois, <b>mês a mês</b>, com aviso de 30 dias.<br><b>A verba dos anúncios</b> é paga por vocês direto ao Google. Acima de £2.500 de verba por mês, a mensalidade sobe 10% do valor que passar.</p>
+        <p class="terms"><b>3 meses</b> para medir com dados de verdade. Depois, <b>mês a mês</b>, com aviso de 30 dias.<br><b>A verba dos anúncios</b> é paga por vocês direto ao Google e à Meta. Acima de £5.000 de verba por mês, a mensalidade sobe 10% do valor que passar.</p>
       </div>
     </div>
   </div>
-  <aside>Se lembrarem dos £400: "Aquilo era colocar uma campanha no ar. O que vocês pediram é parceria, e parceria é gestão toda semana. A configuração, que é o que estava naquela oferta, vai inclusa." Ancore no valor de um caso de Visto de Família. Recuo só falado, se travar: Google em 5 Dias por £400, abatido do primeiro mês se migrarem para o Growth em até 30 dias. Nunca baixe a mensalidade.</aside>
+  <aside>Se lembrarem dos £400: "Aquilo era colocar uma campanha no ar. Isto é a operação inteira de growth, com Google, Meta, criativos e vídeos." Ancore no valor de um caso. Recuo só falado: Google em 5 Dias por £400, abatido do 1º mês se migrarem em 30 dias. Nunca baixe a mensalidade.</aside>
 </section>
 
 <!-- 15 Fecho -->
 <section class="slide dark" data-title="Próximo passo">
   <div class="inner">
-    <div class="kicker"><span class="n">14</span>Para fechar</div>
+    <div class="kicker"><span class="n">16</span>Para fechar</div>
     <p class="close-q">Hoje, de cada 10 pessoas que pedem orientação sobre Visto de Família, <em class="hl" style="font-family:var(--display)">quantas chegam a marcar a consulta?</em></p>
     <div class="next">
-      <div class="card"><h3>1. Confirmar o foco</h3><p>Visto de Família no Google, ou o serviço que vocês definirem como prioridade.</p></div>
+      <div class="card"><h3>1. Confirmar os vistos</h3><p>Os vistos que vocês querem priorizar e a verba inicial.</p></div>
       <div class="card"><h3>2. Proposta por escrito</h3><p>Enviada pela Bolsa em até 24 horas, com o escopo que combinarmos hoje.</p></div>
       <div class="card"><h3>3. Começar em janeiro</h3><p>Estrutura pronta e campanha no ar no começo do ano, depois do OK de vocês.</p></div>
     </div>
@@ -543,7 +566,7 @@ body.show-notes .notes { display: block; }
   <img class="brandmark logo-dark" src="/paginas/img/canguru-claro.png" alt="" width="480" height="221">
   <img class="brandmark logo-light" src="/paginas/img/canguru-azul.png" alt="" width="480" height="221">
   <div class="prog" aria-hidden="true"><i id="prog"></i></div>
-  <span class="count" id="count">1 / 15</span>
+  <span class="count" id="count"></span>
   <div class="nav">
     <button type="button" id="prev" aria-label="Slide anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button type="button" id="next" aria-label="Próximo slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -601,7 +624,21 @@ body.show-notes .notes { display: block; }
     prevB.disabled = cur === 0; nextB.disabled = cur === slides.length - 1;
     var aside = s.querySelector("aside"); notes.textContent = aside ? (cur + 1) + ". " + s.dataset.title + "\n\n" + aside.textContent.trim() : "";
     try { history.replaceState(null, "", location.pathname + location.search + "#" + (cur + 1)); } catch (e) {}
+    if (typeof pushNotes === "function") pushNotes();
   }
+  // Notas do apresentador numa janela separada (quem vê a aba compartilhada não vê as notas)
+  var bc = null; try { bc = new BroadcastChannel("lh4u-notes"); } catch (e) {}
+  var notesWin = null;
+  function pushNotes() { if (!bc) return; var sl = slides[cur]; var a = sl.querySelector("aside"); var nx = slides[cur + 1]; bc.postMessage({ n: cur + 1, total: slides.length, title: sl.dataset.title, text: a ? a.textContent.trim() : "", next: nx ? nx.dataset.title : "Fim" }); }
+  function openNotes() {
+    if (notesWin && !notesWin.closed) { notesWin.focus(); pushNotes(); return; }
+    notesWin = window.open("", "lh4u-notas", "width=560,height=640");
+    if (!notesWin) return;
+    notesWin.document.write('<!doctype html><meta charset="utf-8"><title>Notas</title><body style="font:17px/1.6 system-ui;margin:24px;background:#FFFBEA;color:#3B2F0B"><div id="h" style="font-weight:800;font-size:20px"></div><div id="t" style="white-space:pre-line;margin-top:14px"></div><div id="x" style="margin-top:18px;color:#7a6a3a;font-size:14px"></div><p style="font-size:13px;color:#9a8a5a;margin-top:26px">Setas nesta janela também avançam.</p><script>var c=new BroadcastChannel("lh4u-notes");c.onmessage=function(e){var d=e.data;if(d.cmd)return;document.getElementById("h").textContent=d.n+" / "+d.total+" · "+d.title;document.getElementById("t").textContent=d.text;document.getElementById("x").textContent="Próximo: "+d.next};document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key===" ")c.postMessage({cmd:1});if(e.key==="ArrowLeft")c.postMessage({cmd:-1})});<\/script>');
+    notesWin.document.close();
+    setTimeout(pushNotes, 300);
+  }
+  if (bc) bc.onmessage = function (e) { if (e.data && e.data.cmd) go(cur + e.data.cmd); };
   prevB.addEventListener("click", function () { go(cur - 1); });
   nextB.addEventListener("click", function () { go(cur + 1); });
   document.addEventListener("keydown", function (e) {
@@ -609,7 +646,7 @@ body.show-notes .notes { display: block; }
     if (["ArrowRight", "PageDown", " "].indexOf(e.key) >= 0) { e.preventDefault(); go(cur + 1); }
     else if (["ArrowLeft", "PageUp"].indexOf(e.key) >= 0) { e.preventDefault(); go(cur - 1); }
     else if (e.key === "Home") go(0); else if (e.key === "End") go(slides.length - 1);
-    else if ((e.key === "n" || e.key === "N") && preview) document.body.classList.toggle("show-notes");
+    else if ((e.key === "n" || e.key === "N") && preview) openNotes();
     else if (e.key === "f" || e.key === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); }
   });
   var tx = null, ty = null;
@@ -626,7 +663,7 @@ body.show-notes .notes { display: block; }
     document.body.classList.remove("locked");
     document.getElementById("gate").hidden = true;
     var first = me.name.split(/\s+/)[0];
-    document.getElementById("hello").textContent = preview ? "Prévia (sem rastreio). Tecla N mostra as notas, F tela cheia." : "Olá, " + first + ". Use as setas ou deslize para avançar.";
+    document.getElementById("hello").textContent = preview ? "" : "Olá, " + first + ". Use as setas ou deslize para avançar.";
     var href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("Olá, Wesley. Aqui é " + me.name + ", da LondonHelp4U. Vi a apresentação e quero conversar sobre a parceria.");
     Array.prototype.forEach.call(document.querySelectorAll(".js-wa"), function (a) { a.href = href; a.addEventListener("click", function () { send({ event: "whatsapp_click" }); }); });
     var site = document.getElementById("site-link"); if (site) site.addEventListener("click", function () { send({ event: "site_click" }); });
