@@ -1,6 +1,6 @@
 // Rastreio das páginas comerciais com portão de nome (ex.: bolsa.cangurudigital.com.br/advocacia).
 // Sem login. A página manda: open (ao entrar), read_time (a cada 15 s e ao sair), whatsapp_click e site_click
-// (clique no link do site cangurudigital.com.br).
+// (clique no link do site cangurudigital.com.br). Apresentações em slides mandam também slides/max_slide no read_time.
 // Grava em page_visits e avisa no Telegram: abertura (com nº da visita), tempo na página ao sair
 // (só quando subiu 30 s ou mais desde o último aviso daquela sessão), clique no WhatsApp e clique no site.
 // Aceita corpo em text/plain (fetch keepalive sem preflight).
@@ -17,6 +17,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 // Páginas aceitas: slug -> nome que aparece no aviso.
 const PAGES: Record<string, { agency: number; label: string }> = {
   "marcenaria-bm": { agency: 1, label: "Apresentação personalizada (Marcenaria BM)" },
+  londonhelp4u: { agency: 1, label: "Apresentação LondonHelp4U (Londres)" },
   advocacia: { agency: 1, label: "Como trabalhamos (advocacia)" },
   portugal: { agency: 1, label: "Campanha no ar dia 12 (Portugal)" },
   "reino-unido": { agency: 1, label: "Campanha no ar dia 12 (Reino Unido)" },
@@ -63,18 +64,35 @@ Deno.serve(async (req) => {
 
     if (event === "read_time") {
       const secs = Math.max(0, Math.min(Math.round(Number(seconds) || 0), 6 * 3600));
-      const { data: row } = await db.from("page_visits").select("id, seconds, notified_seconds")
+      const { data: row } = await db.from("page_visits").select("id, seconds, notified_seconds, max_slide")
         .eq("session_id", session).eq("event_type", "read_time").maybeSingle();
       let notified = row?.notified_seconds ?? 0;
+      // Apresentações em slides mandam o tempo por slide ({"1": 12, ...}) e o último slide alcançado.
+      const slides: Record<string, number> | null = (() => {
+        const v = body?.slides;
+        if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+        const out: Record<string, number> = {};
+        for (const [k, n] of Object.entries(v).slice(0, 60)) {
+          if (/^\d{1,2}$/.test(k)) out[k] = Math.max(0, Math.min(Math.round(Number(n) || 0), 6 * 3600));
+        }
+        return Object.keys(out).length ? out : null;
+      })();
+      const maxSlide = Number.isInteger(body?.max_slide) && body.max_slide > 0 && body.max_slide < 100 ? body.max_slide : null;
+      const slideCols = slides ? { slides, max_slide: maxSlide } : {};
       const final = body?.final === true;
       const shouldTell = final && secs >= 15 && secs - notified >= 30;
       if (shouldTell) notified = secs;
       if (row) {
-        if (secs > (row.seconds ?? 0) || shouldTell) await db.from("page_visits").update({ seconds: Math.max(secs, row.seconds ?? 0), notified_seconds: notified, updated_at: new Date().toISOString() }).eq("id", row.id);
+        if (secs > (row.seconds ?? 0) || shouldTell || slides) await db.from("page_visits").update({ seconds: Math.max(secs, row.seconds ?? 0), notified_seconds: notified, updated_at: new Date().toISOString(), ...slideCols, ...(slides && maxSlide ? { max_slide: Math.max(maxSlide, row.max_slide ?? 0) } : {}) }).eq("id", row.id);
       } else {
-        await db.from("page_visits").insert({ agency_id: cfg.agency, page_slug: page, visitor_id: visitor, visitor_name: who, session_id: session, event_type: "read_time", seconds: secs, notified_seconds: notified });
+        await db.from("page_visits").insert({ agency_id: cfg.agency, page_slug: page, visitor_id: visitor, visitor_name: who, session_id: session, event_type: "read_time", seconds: secs, notified_seconds: notified, ...slideCols });
       }
-      if (shouldTell) await sendTelegram(`⏱ <b>${tgEsc(who)}</b> ficou <b>${fmtDur(secs)}</b> na página <i>${label}</i>`);
+      if (shouldTell) {
+        const total = Number.isInteger(body?.total_slides) ? body.total_slides : null;
+        const top = slides ? Object.entries(slides).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `slide ${k} (${fmtDur(n)})`).join(", ") : "";
+        const reach = maxSlide ? `\n📑 Chegou ao slide ${maxSlide}${total ? ` de ${total}` : ""}${top ? `. Mais tempo: ${top}` : ""}` : "";
+        await sendTelegram(`⏱ <b>${tgEsc(who)}</b> ficou <b>${fmtDur(secs)}</b> na página <i>${label}</i>${reach}`);
+      }
       return json({ ok: true });
     }
 
