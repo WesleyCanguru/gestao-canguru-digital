@@ -35,6 +35,16 @@ export const PAGES: Record<string, PageMeta> = {
     code: 'BM',
     tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
   },
+  londonhelp4u: {
+    agency: 1,
+    path: '/apresentacao/londonhelp4u',
+    label: 'LondonHelp4U',
+    niche: 'Imigração · Londres',
+    audience: 'Apresentação personalizada em slides · Reino Unido',
+    group: 'personalizadas',
+    code: 'LH',
+    tone: 'bg-[#20364d]/10 text-[#20364d] border border-[#20364d]/15',
+  },
   'cintia-januario': {
     agency: 1,
     path: '/apresentacao/cintia-januario',
@@ -109,6 +119,8 @@ export type PageVisitRow = {
   session_id: string;
   event_type: 'open' | 'read_time' | 'whatsapp_click' | 'site_click';
   seconds: number | null;
+  slides?: Record<string, number> | null;
+  max_slide?: number | null;
   visit_number: number | null;
   user_agent: string | null;
   city: string | null;
@@ -117,7 +129,7 @@ export type PageVisitRow = {
   created_at: string;
 };
 
-type Visit = { session: string; at: string; geo: string; ua: string | null; seconds: number; wa: boolean; site: boolean };
+type Visit = { session: string; at: string; geo: string; ua: string | null; seconds: number; wa: boolean; site: boolean; slides?: Record<string, number> | null; maxSlide?: number | null };
 export type VisitorPerson = { id: string; name: string; page: string; visits: Visit[]; total: number; wa: number; site: number; last: string };
 
 const fmtDur = (s: number) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ''}`);
@@ -135,7 +147,9 @@ export function groupVisitsByPerson(rows: PageVisitRow[]): VisitorPerson[] {
   const readBy: Record<string, number> = {};
   const waBy: Record<string, boolean> = {};
   const siteBy: Record<string, boolean> = {};
+  const slidesBy: Record<string, { slides: Record<string, number> | null; max: number | null }> = {};
   rows.forEach(r => {
+    if (r.event_type === 'read_time' && r.slides) slidesBy[r.session_id] = { slides: r.slides, max: r.max_slide ?? null };
     if (r.event_type === 'site_click') siteBy[r.session_id] = true;
     if (r.event_type === 'read_time') readBy[r.session_id] = Math.max(readBy[r.session_id] || 0, r.seconds || 0);
     if (r.event_type === 'whatsapp_click') waBy[r.session_id] = true;
@@ -146,7 +160,7 @@ export function groupVisitsByPerson(rows: PageVisitRow[]): VisitorPerson[] {
     if (!map.has(key)) map.set(key, { id: key, name: r.visitor_name || 'Sem nome', page: r.page_slug, visits: [], total: 0, wa: 0, site: 0, last: r.created_at });
     const p = map.get(key)!;
     const secs = readBy[r.session_id] || 0;
-    p.visits.push({ session: r.session_id, at: r.created_at, geo: geoLabel(r), ua: r.user_agent, seconds: secs, wa: !!waBy[r.session_id], site: !!siteBy[r.session_id] });
+    p.visits.push({ session: r.session_id, at: r.created_at, geo: geoLabel(r), ua: r.user_agent, seconds: secs, wa: !!waBy[r.session_id], site: !!siteBy[r.session_id], slides: slidesBy[r.session_id]?.slides ?? null, maxSlide: slidesBy[r.session_id]?.max ?? null });
     p.total += secs;
     if (waBy[r.session_id]) p.wa += 1;
     if (siteBy[r.session_id]) p.site += 1;
@@ -427,7 +441,15 @@ export const PageVisitsPanel: React.FC<PageVisitsPanelProps> = ({
                                   <td className="px-5 py-2.5 whitespace-nowrap text-gray-600">{v.geo || '–'}</td>
                                   <td className="px-5 py-2.5 whitespace-nowrap text-gray-800"><span className="inline-flex items-center gap-1.5">{d.mobile ? <Smartphone size={14} /> : <Monitor size={14} />} {d.name}</span></td>
                                   <td className="px-5 py-2.5 whitespace-nowrap text-gray-600">{d.browser}</td>
-                                  <td className="px-5 py-2.5 whitespace-nowrap tabular-nums text-gray-800">{v.seconds ? fmtDur(v.seconds) : '–'}</td>
+                                  <td className="px-5 py-2.5 tabular-nums text-gray-800">
+                                    <span className="whitespace-nowrap">{v.seconds ? fmtDur(v.seconds) : '–'}</span>
+                                    {v.slides && (
+                                      <span className="block text-[11px] text-gray-500 mt-0.5 max-w-[260px]" title="Tempo em cada slide">
+                                        {v.maxSlide ? `Até o slide ${v.maxSlide} · ` : ''}
+                                        {Object.entries(v.slides).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, n]) => `${k}: ${fmtDur(n)}`).join(' · ')}
+                                      </span>
+                                    )}
+                                  </td>
                                   <td className="px-5 py-2.5">{v.wa ? <span className="text-emerald-700 font-semibold">Clicou</span> : '–'}</td>
                                   <td className="px-5 py-2.5">{v.site ? <span className="text-sky-700 font-semibold">Clicou</span> : '–'}</td>
                                 </tr>
