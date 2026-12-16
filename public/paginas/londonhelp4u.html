@@ -119,6 +119,7 @@ em.hl { font-style: italic; color: var(--navy2); }
 .person span { color: #B9C8DC; font-size: 13.5px; line-height: 1.45; }
 
 /* Metodologia */
+.steps.s6 { grid-template-columns: repeat(6, 1fr); }
 .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: clamp(24px, 4vh, 40px); counter-reset: s; }
 .step { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px; position: relative; }
 .step::before { counter-increment: s; content: "0" counter(s); font-family: var(--display); font-size: 44px; color: var(--navy); display: block; margin-bottom: 12px; }
@@ -173,6 +174,21 @@ em.hl { font-style: italic; color: var(--navy2); }
 .price-duo { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2.4vw, 30px); margin-top: clamp(20px, 3.5vh, 34px); }
 .price-card.rec { box-shadow: 0 0 0 3px var(--sky); }
 .pill { display: inline-block; margin-left: 8px; font-size: 10.5px; letter-spacing: .08em; background: #E3F1EA; color: #1F7A4D; border-radius: 999px; padding: 3px 9px; vertical-align: middle; }
+.sum { display: grid; gap: 0; margin-top: clamp(18px,3vh,30px); border-top: 1px solid var(--line); }
+.sum div { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sum b { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--navy2); padding-top: 3px; }
+.sum span { font-size: clamp(15.5px,1.35vw,19px); line-height: 1.5; color: var(--ink); }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; margin-top: clamp(20px,3.5vh,34px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); }
+.cmp div { padding: 15px 22px; border-bottom: 1px solid var(--line); font-size: clamp(14.5px,1.25vw,17.5px); line-height: 1.45; }
+.cmp .h { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); background: #EEF2F8; }
+.cmp .h.us { color: var(--navy); background: #E3ECF7; }
+.cmp .us { color: var(--ink); font-weight: 600; background: #F6F9FD; }
+.cmp .old { color: var(--muted); }
+.strip { margin-top: 18px; padding: 16px 20px; border-radius: 16px; background: #E7EEF8; font-size: clamp(14px,1.15vw,16px); line-height: 1.5; color: var(--ink); }
+.mini-case { margin-top: 18px; display: flex; gap: 22px; align-items: center; padding: 16px 22px; border-radius: 16px; background: rgba(143,176,221,.12); border: 1px solid rgba(143,176,221,.35); }
+.mini-case .big { color: #fff; font-size: clamp(40px,4vw,56px); }
+.mini-case p { color: #C9D6E8; font-size: 15px; line-height: 1.5; }
+.mini-case b { color: #fff; display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
 .scope .incl li { font-size: clamp(13.5px,1.05vw,15px); }
 .price-card { background: #fff; color: var(--ink); border-radius: 22px; padding: clamp(22px, 2.6vw, 34px); }
 .plan { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--navy2); }
@@ -222,8 +238,8 @@ body.show-notes .notes { display: block; }
 @media (max-width: 900px) {
   body { overflow: hidden; }
   .slide { justify-content: flex-start; padding-top: 34px; }
-  .g3, .g4, .g5, .steps, .funnel, .why, .people, .next, .timeline { grid-template-columns: 1fr; }
-  .g2, .hero-case, .bolsa, .price-wrap, .price-duo { grid-template-columns: 1fr; }
+  .g3, .g4, .g5, .steps, .steps.s6, .funnel, .why, .people, .next, .timeline { grid-template-columns: 1fr; }
+  .g2, .hero-case, .bolsa, .price-wrap, .price-duo, .cmp, .sum div { grid-template-columns: 1fr; }
   .timeline::before { display: none; }
   .tl { padding: 0 0 18px; }
   .funnel .fstep { min-height: 0 !important; }
@@ -259,7 +275,6 @@ body.show-notes .notes { display: block; }
 
 <main class="deck" id="deck" aria-live="polite">
 
-<!-- 1 Capa -->
 <section class="slide dark cover" data-title="Capa">
   <div class="inner">
     <img class="cover-logo" src="/paginas/img/canguru-claro.png" alt="Canguru Digital" width="480" height="221">
@@ -271,21 +286,34 @@ body.show-notes .notes { display: block; }
   <aside>Agradeça o tempo e retome o que o Raphael contou: querem uma agência que proponha e que seja rápida. Diga que a proposta foi montada em cima do escopo que ele enviou, item por item.</aside>
 </section>
 
-<!-- 2 Pauta -->
+<section class="slide light" data-title="Resumo">
+  <div class="inner">
+    <div class="kicker"><span class="n">00</span>A proposta em uma página</div>
+    <h2>A pauta chega pronta, <em class="hl">a notícia sai no tempo dela.</em></h2>
+    <div class="sum">
+      <div><b>O que muda</b><span>A pauta do mês das duas marcas chega pronta até o dia 25. A Francine aprova pelo celular. Notícia gravada vai ao ar em até 24 horas úteis.</span></div>
+      <div><b>Quem faz</b><span>Uma social media dedicada à conta, edição de vídeo pelo Kanoa Studio e o Wesley na estratégia e nos anúncios.</span></div>
+      <div><b>O que entra</b><span>Todo o escopo que vocês enviaram: 30 posts, 17 roteiros e 17 vídeos por mês, Meta Ads, copy, 8 e-mails, caixinhas, lives e reunião mensal.</span></div>
+      <div><b>Investimento</b><span>£2.900 por mês, ou £3.400 com Google Ads. A verba dos anúncios é paga direto às plataformas.</span></div>
+      <div><b>Começo</b><span>Com o OK até sexta, 18/12, a pauta de janeiro fica pronta para a volta de vocês, dia 04/01.</span></div>
+    </div>
+  </div>
+  <aside>Na call, passe rápido: "esta página é para a Francine ler depois". O detalhe vem nos próximos slides.</aside>
+</section>
+
 <section class="slide light" data-title="O que ouvimos">
   <div class="inner">
-    <div class="kicker"><span class="n">01</span>O que ouvimos</div>
+    <div class="kicker"><span class="n">01</span>O que o Raphael nos contou</div>
     <h2>Uma agência que chega com a ideia pronta <em class="hl">e publica no tempo da notícia.</em></h2>
     <div class="grid g3">
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Nós propomos, vocês aprovam</h3><p>Pauta, campanhas e datas sazonais chegam prontas todo mês. A Francine decide, sem precisar buscar a ideia.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3>Notícia no ar em até 24 horas</h3><p>Mudou uma regra de visto? O roteiro sai no mesmo dia e o vídeo vai ao ar em até 24 horas depois da gravação.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3>Notícia no ar em até 24 horas úteis</h3><p>Mudou uma regra de visto? O roteiro sai no mesmo dia e o vídeo vai ao ar em até 24 horas úteis depois que a gravação chega.</p></div>
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><h3>Parceria de longo prazo</h3><p>O escopo que vocês desenharam, com uma pessoa dedicada às demandas e aos prazos de vocês.</p></div>
     </div>
   </div>
   <aside>Confirme com o Raphael que esses são os três pontos. Se ele acrescentar algo, anote: entra na proposta por e-mail.</aside>
 </section>
 
-<!-- 3 O que vimos -->
 <section class="slide light" data-title="O que vimos na LondonHelp4U">
   <div class="inner">
     <div class="kicker"><span class="n">02</span>O que vimos na LondonHelp4U</div>
@@ -296,15 +324,94 @@ body.show-notes .notes { display: block; }
       <div class="card"><div class="big">Português</div><p class="stat-label">Artigos e vídeos assinados pela Francine respondem às dúvidas de quem pesquisa visto no próprio idioma.</p></div>
       <div class="card"><div class="big">2 caminhos</div><p class="stat-label">Quem chega pode explicar o caso e receber uma orientação inicial por e-mail ou marcar uma consulta paga por vídeo.</p></div>
     </div>
-    <p class="lede" style="margin-top:26px"><b style="color:var(--ink)">Onde vemos espaço:</b> a Francine e a equipe já gravam toda semana e o Instagram tem muito engajamento. Com pauta proposta por nós, edição rápida e o melhor do orgânico virando anúncio, esse conteúdo passa a trazer mais pedidos de orientação e mais consultas.</p>
+    <p class="lede" style="margin-top:26px"><b style="color:var(--ink)">Onde vemos espaço:</b> a Francine e a equipe já gravam cerca de 6 vídeos por semana. Com pauta proposta por nós, edição rápida e os vídeos que mais engajam virando anúncio, esse conteúdo passa a trazer mais pedidos de orientação e mais consultas.</p>
   </div>
   <aside>Fale do conteúdo delas com respeito: o problema não é a qualidade, é o ritmo e a falta de proposta da agência atual.</aside>
 </section>
 
-<!-- 4 Canguru -->
+<section class="slide light" data-title="Um mês com a gente">
+  <div class="inner">
+    <div class="kicker"><span class="n">03</span>Como funciona o mês</div>
+    <h2>O mês chega planejado. <em class="hl">Vocês aprovam e gravam.</em></h2>
+    <div class="steps s6">
+      <div class="step"><h3>Pauta do mês</h3><p>Temas, campanhas, lives e datas sazonais das duas marcas, propostos por nós.</p><span class="when">Até o dia 25</span></div>
+      <div class="step"><h3>Aprovação na Bolsa</h3><p>A Francine aprova pauta, roteiros e posts pelo celular. Cada peça fica registrada.</p><span class="when">Em 1 dia útil</span></div>
+      <div class="step"><h3>Roteiros</h3><p>4 a 5 por semana, entregues juntos para a equipe gravar de uma vez.</p><span class="when">Toda segunda</span></div>
+      <div class="step"><h3>Gravação e arte</h3><p>Vocês gravam. O designer de vocês faz as artes a partir do nosso briefing.</p><span class="when">No ritmo de vocês</span></div>
+      <div class="step"><h3>Edição e publicação</h3><p>Vídeo editado, legenda pronta e publicação nos canais de cada marca.</p><span class="when">Até 48h úteis</span></div>
+      <div class="step"><h3>Resultados</h3><p>Números de cada canal na Bolsa e a pauta do mês seguinte.</p><span class="when">Todo mês</span></div>
+    </div>
+    <p class="strip"><b>Notícia passa na frente da fila:</b> vai ao ar em até 24 horas úteis depois que o vídeo gravado chega. Os posts de feed ficam prontos com 2 semanas de antecedência.</p>
+  </div>
+  <aside>Os prazos contam em dia útil, a partir do vídeo gravado e aprovado. Notícia de sexta à noite vai ao ar na segunda. Este slide responde à dor da Francine: passe com calma.</aside>
+</section>
+
+<section class="slide light" data-title="Pauta de janeiro">
+  <div class="inner">
+    <div class="kicker"><span class="n">04</span>Um exemplo</div>
+    <h2>Um rascunho do que a Francine <em class="hl">receberia na volta do recesso.</em></h2>
+    <div class="grid g4">
+      <div class="card"><div class="seg">Série · LondonHelp4U</div><h3>"Seu ano de mudança para Londres"</h3><p>4 vídeos com a Francine abrindo o ano: por onde começar, prazos e documentos.</p></div>
+      <div class="card"><div class="seg">Caixinha da semana</div><h3>Dúvidas sobre visto de família</h3><p>As perguntas do público viram Reels curtos, respondidos pela equipe.</p></div>
+      <div class="card"><div class="seg">Live do mês</div><h3>Perguntas ao vivo com a Francine</h3><p>Com divulgação nas redes e lembrete por e-mail para a base.</p></div>
+      <div class="card"><div class="seg">CartórioHelp4U</div><h3>As dúvidas de cartório mais frequentes</h3><p>Uma série curta com o que o público mais pergunta sobre documentos.</p></div>
+    </div>
+    <p class="strip"><b>Um vídeo, vários canais:</b> cada gravação vira Reels, TikTok e YouTube Shorts, post no LinkedIn, no X e nos grupos de Facebook, e pode virar tema de um dos e-mails do mês.</p>
+    <p class="source">Temas ilustrativos, feitos antes de conhecer o calendário de vocês. A pauta real sai do histórico de vocês e das perguntas do público naquele mês.</p>
+  </div>
+  <aside>Este é o slide da proatividade: mostra a ideia pronta antes de fechar. Pergunte ao Raphael qual desses a Francine aprovaria e qual ela cortaria. Confirme os serviços da CartórioHelp4U.</aside>
+</section>
+
+<section class="slide dark" data-title="A Bolsa">
+  <div class="inner">
+    <div class="kicker"><span class="n">05</span>A Bolsa</div>
+    <h2>Vocês abrem a Bolsa e <em class="hl">veem tudo na hora.</em></h2>
+    <div class="bolsa">
+      <div class="ticks">
+        <p class="lede" style="margin:0 0 8px">A Bolsa é o sistema da Canguru. Está incluída na mensalidade, sem custo extra.</p>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">O dashboard de growth da empresa</b><span style="color:#B9C8DC">Todo dia vocês veem para onde vai cada libra, onde houve mais cliques e contatos e o que está funcionando. Tudo sob controle, nas mãos de vocês.</span></div></div>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">CRM incluso</b><span style="color:#B9C8DC">Cada contato chega com a origem. A equipe de vocês marca agendamento e comparecimento, e nós cruzamos isso com os anúncios.</span></div></div>
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">Aprovação antes de ir ao ar</b><span style="color:#B9C8DC">Pauta, roteiros, posts e anúncios passam pela Francine na Bolsa, pelo celular. Cada vídeo mostra quando chegou e quando foi ao ar, e vocês conferem o prazo sem precisar perguntar.</span></div></div>
+      </div>
+      <div class="app" aria-label="Exemplo ilustrativo do painel da Bolsa">
+        <div class="app-top"><i></i><i></i><i></i><span>Bolsa · LondonHelp4U</span><b class="live">ao vivo</b></div>
+        <div class="kpis">
+          <div class="kpi"><small>Investido no mês</small><b>£ 1.240</b></div>
+          <div class="kpi"><small>Primeiros contatos</small><b>48</b></div>
+          <div class="kpi"><small>Consultas agendadas</small><b>17</b></div>
+          <div class="kpi"><small>Compareceram</small><b>13</b></div>
+        </div>
+        <div class="cols">
+          <div class="col"><h4>Novo</h4><div class="lead"><b>Ana P.</b>Google · campanha Visto de Cônjuge<span class="tag">há 4 min</span></div><div class="lead"><b>Bruno M.</b>Instagram · anúncio da live</div></div>
+          <div class="col"><h4>Em conversa</h4><div class="lead"><b>Juliana S.</b>WhatsApp · dúvida sobre renda mínima</div></div>
+          <div class="col"><h4>Agendou</h4><div class="lead hot"><b>Carla e Tom</b>Google · Visto de Família<span class="tag">consulta qui 10h</span></div></div>
+          <div class="col"><h4>Compareceu</h4><div class="lead"><b>Marcos L.</b>Proposta enviada</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="source">Tela ilustrativa, com nomes e números fictícios.</p>
+  </div>
+  <aside>Se der, mostre a Bolsa ao vivo, só em um ambiente com dados fictícios ou autorizados. Pergunte onde ficam os contatos hoje (planilha, e-mail, outro sistema). Se já usam um CRM, a Bolsa pode trabalhar junto.</aside>
+</section>
+
+<section class="slide light" data-title="Quem cuida de vocês">
+  <div class="inner">
+    <div class="kicker"><span class="n">06</span>Quem cuida de vocês</div>
+    <h2>Uma equipe por frente, <em class="hl">com uma pessoa dedicada a vocês.</em></h2>
+    <div class="grid g5">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div><h3>Estratégia e anúncios</h3><p>Wesley: plano do mês, Meta Ads, campanhas sazonais e a reunião mensal com dados.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>Social media dedicada</h3><p>Uma pessoa só para a conta: pauta, roteiros, legendas, caixinhas, lives e a ponte com o designer. Vocês a conhecem na transição.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg></div><h3>Edição de vídeo</h3><p>Kanoa Studio, com a Sarah: os 17 vídeos do mês, cortes para cada canal, formatos com IA e versões em outros idiomas.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><h3>Copy e e-mail</h3><p>Textos de landing pages, criativos de parcerias e lives, e os 8 e-mails do mês.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg></div><h3>Dados e Bolsa</h3><p>Medição dos canais, aprovação de cada peça e o painel que vocês acompanham.</p></div>
+    </div>
+  </div>
+  <aside>A social media dedicada é a "profissional adicional" do escopo: é ela quem fala com o Raphael e com o designer no dia a dia. Usamos IA para acelerar roteiros, legendas e edição; a decisão fica com pessoas.</aside>
+</section>
+
 <section class="slide dark" data-title="Quem é a Canguru">
   <div class="inner">
-    <div class="kicker"><span class="n">03</span>Quem é a Canguru Digital</div>
+    <div class="kicker"><span class="n">07</span>Quem é a Canguru Digital</div>
     <h2>Colhendo o que plantamos <em class="hl">desde 2018.</em></h2>
     <div class="timeline">
       <div class="tl"><div class="pin">BR</div><div class="yr">2018</div><h3>Brasil</h3><p>A Canguru nasce como agência de tráfego e growth para empresas de serviço: anúncios, páginas, conteúdo e CRM.</p></div>
@@ -315,10 +422,9 @@ body.show-notes .notes { display: block; }
   <aside>Conte em 1 minuto. Recado: seriedade, uma empresa em crescimento em três mercados.</aside>
 </section>
 
-<!-- 5 Joey -->
 <section class="slide navy" data-title="Canguru em números">
   <div class="inner">
-    <div class="kicker"><span class="n">04</span>A Canguru</div>
+    <div class="kicker"><span class="n">08</span>A Canguru</div>
     <h2>Um time especialista em <em class="hl">tráfego e growth.</em></h2>
     <div class="grid g3">
       <div class="card"><div class="big">2018</div><p class="stat-label" style="color:#B9C8DC">Oito anos cuidando do crescimento de empresas de serviço.</p></div>
@@ -333,27 +439,10 @@ body.show-notes .notes { display: block; }
   <aside>Fale da Joey em uma frase. O foco aqui é a Canguru e o time. Não cite valores da sociedade.</aside>
 </section>
 
-<!-- 6 Equipe -->
-<section class="slide light" data-title="Quem cuida de vocês">
-  <div class="inner">
-    <div class="kicker"><span class="n">05</span>Quem cuida de vocês</div>
-    <h2>Uma equipe por frente, <em class="hl">com uma pessoa dedicada a vocês.</em></h2>
-    <div class="grid g5">
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div><h3>Estratégia e anúncios</h3><p>Wesley: plano do mês, Meta Ads, campanhas sazonais e a reunião mensal com dados.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h3>Social media dedicada</h3><p>Pauta, roteiros, legendas, caixinhas, lives e a ponte com o designer de vocês.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg></div><h3>Edição de vídeo</h3><p>Kanoa Studio, com a Sarah: os 17 vídeos do mês, formatos com IA e versões em outros idiomas.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><h3>Copy e e-mail</h3><p>Textos de landing pages, criativos de parcerias e lives, e os 8 e-mails do mês.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg></div><h3>Dados e Bolsa</h3><p>Medição dos canais, aprovação de cada peça e o painel que vocês acompanham.</p></div>
-    </div>
-  </div>
-  <aside>A social media dedicada é a "profissional adicional" do escopo: é ela quem fala com o Raphael e com o designer no dia a dia. Usamos IA para acelerar roteiros, legendas e edição; a decisão fica com pessoas.</aside>
-</section>
-
-<!-- 7 Case advocacia -->
 <section class="slide dark" data-title="Resultado: serviço profissional">
   <div class="inner">
-    <div class="kicker"><span class="n">06</span>Resultados</div>
-    <h2>O caso mais parecido com o de vocês: <em class="hl">serviço profissional, no Google.</em></h2>
+    <div class="kicker"><span class="n">09</span>Resultados</div>
+    <h2>Serviços de decisão grande, <em class="hl">com cada contato medido.</em></h2>
     <div class="hero-case">
       <div>
         <div class="seg" style="color:var(--sky)">Escritório de advocacia · Brasil</div>
@@ -366,152 +455,83 @@ body.show-notes .notes { display: block; }
         <div class="row"><i class="dot"></i><div><b>Medido até o contrato</b><span>A conta foi feita sobre os contratos assinados.</span></div></div>
       </div>
     </div>
-    <p class="source">Cliente anonimizado. Caso real; os resultados variam conforme o serviço, a cidade e o investimento.</p>
+    <div class="mini-case"><div class="big">23</div><p><b>Construtora · Brasil</b>cadastros de pessoas que planejam construir na região. Público pequeno, decisão grande e muita pesquisa antes, como quem planeja mudar de país.</p></div>
+    <p class="source">Clientes anonimizados. Casos reais; os resultados variam conforme o serviço, a cidade e o investimento.</p>
   </div>
   <aside>Conte como exemplo de método: serviço profissional, decisão que pede confiança, Google Pesquisa, página certa e medição até o contrato. Deixe claro que é Brasil e outro mercado. Não prometa o mesmo número.</aside>
 </section>
 
-<!-- 8 Mais resultados -->
-<section class="slide light" data-title="Resultados: varejo">
-  <div class="inner">
-    <div class="kicker"><span class="n">07</span>Resultados</div>
-    <h2>Quando o anúncio certo encontra a pessoa certa, <em class="hl">o volume aparece.</em></h2>
-    <div class="grid g3">
-      <div class="card"><div class="seg">Loja de móveis</div><div class="big" style="font-size:clamp(48px,6vw,84px)">1.572</div><p class="stat-label">conversas no WhatsApp em 29 dias. Cada conversa chegou com o produto que a pessoa queria ver.</p></div>
-      <div class="card"><div class="seg">Loja online</div><div class="big" style="font-size:clamp(48px,6vw,84px)">3 → 106</div><p class="stat-label">vendas online por mês, de julho a setembro, depois que reorganizamos as campanhas.</p></div>
-      <div class="card"><div class="seg">Artigos esportivos</div><div class="big" style="font-size:clamp(48px,6vw,84px)">239</div><p class="stat-label">vendas online em 2 meses, com uma única campanha bem montada.</p></div>
-    </div>
-    <p class="source">Números do Gerenciador de Anúncios da Meta, conferidos em 29/11/2026. Clientes no Brasil, anonimizados. Os resultados dependem do negócio, da cidade e do investimento.</p>
-  </div>
-  <aside>Variedade de mercado. Conte uma história em uma frase se perguntarem.</aside>
-</section>
-
-<section class="slide light" data-title="Resultados: cadastros">
-  <div class="inner">
-    <div class="kicker"><span class="n">08</span>Resultados</div>
-    <h2>Cadastros de quem já tem <em class="hl">um plano concreto.</em></h2>
-    <div class="grid g2">
-      <div class="card"><div class="seg">Construtora</div><div class="big" style="font-size:clamp(56px,7vw,100px)">23</div><p class="stat-label">cadastros de pessoas que planejam construir na região. Público pequeno e qualificado, parecido com quem planeja mudar de país.</p></div>
-      <div class="card"><div class="seg">Varejo</div><div class="big" style="font-size:clamp(56px,7vw,100px)">225</div><p class="stat-label">cadastros pelo formulário do próprio anúncio em um mês, prontos para o time comercial chamar.</p></div>
-    </div>
-    <p class="source">Números do Gerenciador de Anúncios da Meta, conferidos em 29/11/2026. Clientes no Brasil, anonimizados.</p>
-  </div>
-  <aside>Ponte com elas: decisão grande, público que pesquisa antes. Cadastro qualificado vale mais que volume.</aside>
-</section>
-
-<!-- 9 Metodologia -->
-<section class="slide light" data-title="Um mês com a gente">
-  <div class="inner">
-    <div class="kicker"><span class="n">09</span>Como funciona o mês</div>
-    <h2>O mês chega planejado. <em class="hl">Vocês só aprovam e gravam.</em></h2>
-    <div class="steps">
-      <div class="step"><h3>Pauta do mês</h3><p>Temas, campanhas, lives e datas sazonais das duas marcas, propostos por nós.</p><span class="when">Até o dia 25 do mês anterior</span></div>
-      <div class="step"><h3>Roteiros</h3><p>Os roteiros da semana chegam juntos, prontos para a equipe gravar de uma vez.</p><span class="when">Toda semana</span></div>
-      <div class="step"><h3>Gravação e arte</h3><p>Vocês gravam. O designer de vocês faz as artes a partir do nosso briefing.</p><span class="when">No ritmo de vocês</span></div>
-      <div class="step"><h3>Edição e publicação</h3><p>Vídeo editado, legenda pronta e publicação em todos os canais. Notícia em até 24 horas.</p><span class="when">Até 48 horas</span></div>
-      <div class="step"><h3>Reunião de resultados</h3><p>Números de cada canal, o que funcionou e a pauta do mês seguinte.</p><span class="when">Todo mês</span></div>
-    </div>
-  </div>
-  <aside>Este é o slide que responde à dor da Francine. Prazo de 48 horas conta a partir do recebimento do vídeo gravado, em dia útil. Notícia urgente: 24 horas.</aside>
-</section>
-
-<!-- 10 Bolsa -->
-<section class="slide dark" data-title="A Bolsa">
-  <div class="inner">
-    <div class="kicker"><span class="n">10</span>A Bolsa</div>
-    <h2>Vocês abrem a Bolsa e <em class="hl">veem tudo na hora.</em></h2>
-    <div class="bolsa">
-      <div class="ticks">
-        <p class="lede" style="margin:0 0 8px">A Bolsa é o sistema da Canguru. Está incluída na mensalidade, sem custo extra.</p>
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">O dashboard de growth da empresa</b><span style="color:#B9C8DC">Todo dia vocês veem para onde vai cada libra, onde houve mais cliques e contatos e o que está funcionando. Tudo sob controle, nas mãos de vocês.</span></div></div>
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">CRM incluso</b><span style="color:#B9C8DC">Cada contato chega com a origem. A equipe de vocês marca agendamento e comparecimento, e nós cruzamos isso com os anúncios.</span></div></div>
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#7FD3A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><div><b style="color:#fff">Aprovação antes de ir ao ar</b><span style="color:#B9C8DC">Pauta, roteiros, posts e anúncios passam pela Francine na Bolsa, pelo celular. Nada vai ao ar sem o OK, e tudo fica registrado.</span></div></div>
-      </div>
-      <div class="app" aria-label="Exemplo ilustrativo do painel da Bolsa">
-        <div class="app-top"><i></i><i></i><i></i><span>Bolsa · LondonHelp4U</span><b class="live">ao vivo</b></div>
-        <div class="kpis">
-          <div class="kpi"><small>Investido no mês</small><b>£ 1.240</b></div>
-          <div class="kpi"><small>Primeiros contatos</small><b>48</b></div>
-          <div class="kpi"><small>Consultas agendadas</small><b>17</b></div>
-          <div class="kpi"><small>Compareceram</small><b>13</b></div>
-        </div>
-        <div class="cols">
-          <div class="col"><h4>Novo</h4><div class="lead"><b>Ana P.</b>Google · "visto cônjuge uk"<span class="tag">há 4 min</span></div><div class="lead"><b>Rafael M.</b>Formulário do site</div></div>
-          <div class="col"><h4>Em conversa</h4><div class="lead"><b>Juliana S.</b>WhatsApp · dúvida sobre renda mínima</div></div>
-          <div class="col"><h4>Agendou</h4><div class="lead hot"><b>Carla e Tom</b>Google · Visto de Família<span class="tag">consulta qui 10h</span></div></div>
-          <div class="col"><h4>Compareceu</h4><div class="lead"><b>Marcos L.</b>Proposta enviada</div></div>
-        </div>
-      </div>
-    </div>
-    <p class="source">Tela ilustrativa, com nomes e números fictícios.</p>
-  </div>
-  <aside>Se der, mostre a Bolsa ao vivo, só em um ambiente com dados fictícios ou autorizados. Pergunte onde ficam os contatos hoje (planilha, e-mail, outro sistema). Se já usam um CRM, a Bolsa pode trabalhar junto.</aside>
-</section>
-
-<!-- 11 Hipótese -->
 <section class="slide light" data-title="Um caminho por visto">
   <div class="inner">
-    <div class="kicker"><span class="n">11</span>Opcional: Google Ads</div>
-    <h2>Quem procura visto no Google <em class="hl">encontra vocês primeiro.</em></h2>
+    <div class="kicker"><span class="n">10</span>Opcional: Google Ads</div>
+    <h2>Quem pesquisa um visto no Google <em class="hl">cai na página daquele visto.</em></h2>
     <p class="lede">O escopo de hoje cobre a Meta. Com o Google Ads, quem pesquisa um visto vê um anúncio daquele visto, cai numa página daquele visto e preenche um formulário sobre o próprio caso. Fazemos o mesmo para cada visto que vocês quiserem priorizar.</p>
     <div class="funnel">
-      <div class="fstep"><small>1</small><h3>Pesquisa ou rede social</h3><p>Google para quem procura. Meta para quem já interagiu com o Instagram de vocês.</p><span class="m">um anúncio por visto</span></div>
+      <div class="fstep"><small>1</small><h3>Pesquisa no Google</h3><p>Quem digita "visto de cônjuge Reino Unido" vê o anúncio desse visto.</p><span class="m">uma campanha por visto</span></div>
       <div class="fstep"><small>2</small><h3>Anúncio</h3><p>Título e descrição falam daquele visto.</p><span class="m">mensagem certa</span></div>
       <div class="fstep"><small>3</small><h3>Página do visto</h3><p>Conteúdo da Francine sobre aquele visto, sem cair numa página genérica.</p><span class="m">página certa</span></div>
       <div class="fstep"><small>4</small><h3>Formulário</h3><p>Perguntas sobre aquele caso. O contato chega qualificado.</p><span class="m">no CRM</span></div>
-      <div class="fstep"><small>5</small><h3>Consulta</h3><p>Agendamento e comparecimento registrados na Bolsa.</p><span class="m">medido</span></div>
+      <div class="fstep"><small>5</small><h3>Consulta paga</h3><p>Agendamento, comparecimento e pagamento marcados na Bolsa.</p><span class="m">medido</span></div>
     </div>
-    <div class="why">
-      <div><b>Testes mais limpos</b>Sabemos qual visto, qual anúncio e qual página trazem consulta.</div>
-      <div><b>Verba onde rende</b>O investimento vai para os vistos com mais retorno.</div>
-      <div><b>Escala com segurança</b>Começamos pelos prioritários e abrimos novos quando os números mostrarem.</div>
-    </div>
+    <p class="strip"><b>É a diferença entre as duas opções: £500 por mês.</b> Começamos com até 3 vistos e abrimos novos quando os números mostrarem. Antes da primeira campanha, fazemos a verificação de anunciante do Google em nome da LondonHelp4U, com os documentos e o registro de vocês na Immigration Advice Authority.</p>
   </div>
-  <aside>Apresente como oportunidade, sem pressão: hoje ninguém trabalha a busca por visto para elas. É a diferença entre a opção de £2.900 e a de £3.400.</aside>
+  <aside>Apresente como oportunidade, sem pressão: hoje ninguém trabalha a busca por visto para elas. Se perguntarem se o Google começa em janeiro: começa quando o Google aprovar a verificação de anunciante; a Meta segue sem parar enquanto isso.</aside>
 </section>
 
-<!-- 12 90 dias -->
 <section class="slide navy light-tl" data-title="Como começamos">
   <div class="inner">
-    <div class="kicker"><span class="n">12</span>Como começamos</div>
-    <h2>Começamos em janeiro <em class="hl">sem buraco no calendário.</em></h2>
+    <div class="kicker"><span class="n">11</span>Como começamos</div>
+    <h2>Na volta do recesso, <em class="hl">a pauta de janeiro já está pronta.</em></h2>
     <div class="timeline">
-      <div class="tl"><div class="pin">1</div><div class="yr">Transição</div><h3>Duas semanas</h3><p>Acessos às contas, conversa com a Francine, o Raphael e o designer, e a pauta do primeiro mês aprovada.</p></div>
-      <div class="tl"><div class="pin">2</div><div class="yr">Mês 1</div><h3>Ritmo completo</h3><p>Pauta proposta por nós, roteiros toda semana, vídeos e posts no ar e Meta Ads revisado.</p></div>
-      <div class="tl"><div class="pin">3</div><div class="yr">Mês 2 e 3</div><h3>Mais do que funciona</h3><p>Os conteúdos que engajam viram anúncio, os testes de criativo apontam o caminho e a reunião mensal define o próximo passo.</p></div>
+      <div class="tl"><div class="pin">1</div><div class="yr">Transição</div><h3>Recesso e volta</h3><p>Com o OK até 18/12, montamos a pauta de janeiro durante o recesso. Na volta, dia 04/01, ela está na Bolsa para a Francine aprovar, e fazemos os acessos e a conversa com o designer.</p></div>
+      <div class="tl"><div class="pin">2</div><div class="yr">Mês 1</div><h3>Ritmo completo</h3><p>Pauta proposta por nós, roteiros toda semana, vídeos e posts no ar, Meta Ads revisado e o marco zero registrado na Bolsa: quanto custa hoje cada pedido de orientação e cada consulta.</p></div>
+      <div class="tl"><div class="pin">3</div><div class="yr">Mês 2 e 3</div><h3>Mais do que funciona</h3><p>Os conteúdos que engajam viram anúncio e cada teste é comparado com o marco zero. A reunião mensal define o próximo passo.</p></div>
     </div>
   </div>
-  <aside>Início sugerido: virada da 1ª para a 2ª quinzena de janeiro, como combinado com o Raphael. Pergunte quando termina o contrato com a agência atual.</aside>
+  <aside>Promessa condicionada ao OK até 18/12. Pergunte quando termina o contrato com a agência atual: isso define a data de entrada no ar.</aside>
 </section>
 
-<!-- 13 Cuidados -->
 <section class="slide light" data-title="Cuidados com o segmento">
   <div class="inner">
-    <div class="kicker"><span class="n">13</span>Cuidados</div>
+    <div class="kicker"><span class="n">12</span>Cuidados</div>
     <h2>Imigração pede cuidado. <em class="hl">Trabalhamos assim.</em></h2>
     <div class="grid g2">
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Nenhuma promessa de aprovação</h3><p>Os anúncios falam de orientação e de consulta. Visto garantido nunca aparece. Seguimos as regras da Meta, do Google e do órgão que regula a assessoria de imigração no Reino Unido.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Nenhuma promessa de aprovação</h3><p>Os anúncios falam de orientação e de consulta. Visto garantido nunca aparece, e nenhum anúncio aponta a nacionalidade ou a situação de quem vê, como pedem as regras da Meta. Seguimos também as regras do Google e do órgão que regula a assessoria de imigração no Reino Unido.</p></div>
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><h3>Vocês aprovam cada texto</h3><p>Nada vai ao ar sem o OK de vocês. Posts, anúncios e páginas ficam registrados na Bolsa.</p></div>
       <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h3>Os casos ficam com vocês</h3><p>Os relatos de imigração ficam fora das ferramentas de anúncio. Medimos só as etapas: contato, agendamento e comparecimento.</p></div>
-      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></div><h3>Contas no nome de vocês</h3><p>Redes, contas de anúncio e a verba ficam no nome da LondonHelp4U. Se um dia a parceria terminar, tudo continua de vocês.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></div><h3>Trocar sem perder nada</h3><p>Redes, contas de anúncio, histórico e verba continuam no nome da LondonHelp4U. Entramos com acesso de parceiro, e a troca de agência acontece sem nada sair do ar.</p></div>
     </div>
   </div>
   <aside>Pergunte se a empresa tem registro no órgão regulador (antigo OISC, hoje Immigration Advice Authority) e qual o número: o Google pode pedir isso para anúncios do segmento. Não prometa prazo de aprovação de conta antes de conferir.</aside>
 </section>
 
-<!-- 14 Investimento -->
 <section class="slide light" data-title="O que entregamos">
   <div class="inner">
-    <div class="kicker"><span class="n">14</span>O que entregamos todo mês</div>
+    <div class="kicker"><span class="n">13</span>O que entregamos todo mês</div>
     <h2>Todo o escopo que vocês enviaram, <em class="hl">com dono e prazo.</em></h2>
     <div class="grid g4 scope">
-      <div class="card"><h3>Conteúdo e redes</h3><ul class="incl" style="margin-top:12px"><li>Duas marcas: LondonHelp4U e CartórioHelp4U</li><li>Instagram, YouTube, TikTok, Facebook, LinkedIn, X e Google Meu Negócio</li><li>30 conteúdos de feed</li><li>17 roteiros e 17 vídeos editados</li><li>Caixinhas de perguntas e lives</li></ul></div>
-      <div class="card"><h3>Anúncios e campanhas</h3><ul class="incl" style="margin-top:12px"><li>Meta Ads de marca e de performance</li><li>Campanhas sazonais e de aniversário</li><li>Remarketing com o conteúdo que engaja</li><li>Copy de landing pages e criativos de promoções, parcerias e lives</li></ul></div>
-      <div class="card"><h3>E-mail e relacionamento</h3><ul class="incl" style="margin-top:12px"><li>8 e-mails de marketing por mês</li><li>E-mails de pedido de avaliação</li><li>Atendimento por WhatsApp e e-mail</li></ul></div>
-      <div class="card"><h3>Gestão</h3><ul class="incl" style="margin-top:12px"><li>Profissional dedicada a demandas e prazos</li><li>Coordenação com a equipe e o designer de vocês</li><li>Reunião mensal de resultados</li><li>Reuniões com parceiros e estudo de novas ferramentas</li><li>Bolsa com painel e CRM</li></ul></div>
+      <div class="card"><h3>Conteúdo e redes</h3><ul class="incl" style="margin-top:12px"><li>Duas marcas: LondonHelp4U e CartórioHelp4U</li><li>30 posts de feed por mês, divididos entre as marcas conforme a pauta</li><li>17 roteiros e 17 vídeos editados, com cortes para cada canal</li><li>Instagram, TikTok, YouTube, LinkedIn, X, grupos de Facebook e Google Meu Negócio</li><li>Caixinha toda semana e lives no calendário</li></ul></div>
+      <div class="card"><h3>Anúncios e campanhas</h3><ul class="incl" style="margin-top:12px"><li>Meta Ads de marca e de performance, para pedidos de orientação e consultas</li><li>Campanhas sazonais e de aniversário, com calendário proposto por nós</li><li>Remarketing: quem assistiu aos vídeos vê o anúncio da consulta sobre o mesmo tema</li><li>Copy de landing pages e de criativos de promoções, parcerias e lives</li></ul></div>
+      <div class="card"><h3>E-mail e relacionamento</h3><ul class="incl" style="margin-top:12px"><li>8 e-mails de marketing por mês</li><li>E-mails de pedido de avaliação</li><li>Respostas a comentários e mensagens das redes com textos aprovados por vocês. Dúvida sobre um caso vai para a equipe de vocês</li></ul></div>
+      <div class="card"><h3>Gestão</h3><ul class="incl" style="margin-top:12px"><li>Profissional dedicada a demandas e prazos</li><li>Coordenação com a equipe e o designer de vocês, por WhatsApp e e-mail</li><li>Reunião mensal de resultados</li><li>Reuniões com parceiros e estudo de novas ferramentas</li><li>Bolsa com painel, aprovações e CRM</li></ul></div>
     </div>
   </div>
   <aside>Passe devagar e mostre que cada item do e-mail do Raphael está aqui. Só depois vá para o investimento.</aside>
+</section>
+
+<section class="slide light" data-title="O que muda">
+  <div class="inner">
+    <div class="kicker"><span class="n">14</span>O que muda para vocês</div>
+    <h2>A Francine deixa de buscar a ideia <em class="hl">e passa a escolher.</em></h2>
+    <div class="cmp">
+      <div class="h">Hoje, pelo que vocês contaram</div><div class="h us">Com a Canguru</div>
+      <div class="old">A ideia nova parte da Francine</div><div class="us">A pauta do mês chega pronta até o dia 25</div>
+      <div class="old">Vídeo de notícia sai cerca de 2 semanas depois</div><div class="us">Notícia no ar em até 24 horas úteis depois da gravação</div>
+      <div class="old">Ninguém trabalha a busca por visto</div><div class="us">Google Ads por visto, na opção completa</div>
+      <div class="old">O andamento depende de perguntar</div><div class="us">Cada peça aprovada, com data de entrega, na Bolsa</div>
+    </div>
+  </div>
+  <aside>Ponte para o preço. Se ele disser que hoje paga menos: "Hoje a Francine paga e ainda traz as ideias. Quanto tempo dela vai hoje para buscar pauta e cobrar publicação?" Depois, silêncio.</aside>
 </section>
 
 <section class="slide dark" data-title="Investimento">
@@ -523,9 +543,10 @@ body.show-notes .notes { display: block; }
         <div class="plan">Gestão Completa</div>
         <div class="amount">£2.900<small>por mês</small></div>
         <ul class="incl">
-          <li>Todo o escopo da página anterior, nas duas marcas</li>
+          <li>30 posts, 17 roteiros e 17 vídeos por mês, nas duas marcas</li>
+          <li>Todo o escopo enviado por vocês</li>
           <li>Meta Ads com gestão de até £5.000 de verba por mês</li>
-          <li>Notícia no ar em até 24 horas</li>
+          <li>Notícia no ar em até 24 horas úteis</li>
           <li>Bolsa com painel, aprovações e CRM</li>
         </ul>
       </div>
@@ -535,24 +556,23 @@ body.show-notes .notes { display: block; }
         <ul class="incl">
           <li>Tudo da Gestão Completa</li>
           <li>Google Ads para quem pesquisa visto</li>
-          <li>Uma página e um formulário por visto em campanha</li>
-          <li>Gestão de até £5.000 de verba somando Meta e Google</li>
+          <li>Até 3 vistos, cada um com página e formulário próprios</li>
+          <li>Gestão de até £5.000 de verba somando Meta e Google. O Google começa após a verificação de anunciante</li>
         </ul>
       </div>
     </div>
-    <p class="terms" style="margin-top:20px"><b>Transição inclusa</b> para quem assinar até 08/01. <b>Preço travado por 12 meses.</b> Mínimo de 3 meses, depois mês a mês com aviso de 30 dias.<br><b>A verba dos anúncios</b> é paga por vocês direto à Meta e ao Google. Acima de £5.000 de verba por mês, a mensalidade sobe 10% do valor que passar.</p>
+    <p class="terms" style="margin-top:20px"><b>Com o OK até 18/12</b>, a pauta de janeiro fica pronta para a volta de vocês. <b>Implantação inclusa</b> para quem assinar até 08/01. <b>Preço travado por 12 meses.</b> Mínimo de 3 meses, depois mês a mês com aviso de 30 dias.<br><b>A verba dos anúncios</b> é paga por vocês direto à Meta e ao Google. Acima de £5.000 de verba por mês, a mensalidade sobe 10% do valor que passar.</p>
   </div>
   <aside>Apresente as duas e pare. Se perguntarem quanto paga hoje vs. a nova: a diferença está na proatividade, na velocidade e na pessoa dedicada. Nunca baixe a mensalidade; se precisar ceder, ceda em prazo (transição inclusa mesmo depois de 08/01) ou começo, nunca no preço.</aside>
 </section>
 
-<!-- 15 Fecho -->
 <section class="slide dark" data-title="Próximo passo">
   <div class="inner">
     <div class="kicker"><span class="n">16</span>Para fechar</div>
-    <p class="close-q">Qual campanha a Francine gostaria de ver em janeiro <em class="hl" style="font-family:var(--display)">que nunca chegou pronta até ela?</em></p>
+    <p class="close-q">Qual ideia a Francine trouxe este ano <em class="hl" style="font-family:var(--display)">que gostaria de ter recebido pronta?</em></p>
     <div class="next">
       <div class="card"><h3>1. A Francine avalia</h3><p>A proposta segue por e-mail hoje, com tudo o que está aqui.</p></div>
-      <div class="card"><h3>2. Ajustes antes do recesso</h3><p>Qualquer ajuste de escopo fechado até sexta, 18/12.</p></div>
+      <div class="card"><h3>2. OK até sexta, 18/12</h3><p>Assim a pauta de janeiro fica pronta durante o recesso e chega na volta de vocês, dia 04/01.</p></div>
       <div class="card"><h3>3. Início em janeiro</h3><p>Transição na volta de vocês e ritmo completo na segunda quinzena.</p></div>
     </div>
     <div class="contact">
@@ -560,7 +580,7 @@ body.show-notes .notes { display: block; }
       <a class="btn ghost" id="site-link" href="https://cangurudigital.com.br" target="_blank" rel="noopener">cangurudigital.com.br</a>
     </div>
   </div>
-  <aside>Faça a pergunta e fique em silêncio: a resposta vira o primeiro item da pauta de janeiro. Depois combine quem decide e quando dá o retorno. Se disserem sim, aceite e você mesmo envia os dados de pagamento.</aside>
+  <aside>Faça a pergunta ao Raphael e fique em silêncio. Depois: "O que a Francine vai olhar primeiro para decidir até sexta?". Use a resposta no e-mail de hoje. Se disserem sim, aceite; você mesmo envia os dados de pagamento.</aside>
 </section>
 
 </main>
